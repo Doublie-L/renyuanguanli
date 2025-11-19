@@ -1,0 +1,32 @@
+
+### 认证相关接口
+- POST /api/auth/login - 登录接口
+### 用户管理接口
+- PUT /api/users/:userId - 更新用户信息
+- GET /api/user/profile - 获取用户个人信息
+- PUT /api/user/profile - 更新个人信息
+- GET /api/users - 获取用户列表
+- POST /api/users - 新增用户
+- DELETE /api/users/:userId - 删除用户
+- PUT /api/user/change-password - 修改密码
+- PUT /api/users/:userId (管理员用) - 管理员更新用户信息
+### 风险预警接口
+- GET /api/risk-warnings - 获取风险预警列表
+- POST /api/risk-warnings - 创建风险预警
+- GET /api/risk-warnings/:id - 获取单个预警详情
+- PUT /api/risk-warnings/:id - 更新风险预警
+- DELETE /api/risk-warnings/:id - 删除风险预警
+- PUT /api/risk-warnings/:id/status - 更新风险预警状态
+- GET /api/risk-warnings/statistics - 获取预警统计数据
+- GET /api/risk-levels - 获取风险级别列表
+- GET /api/risk-statuses - 获取风险状态列表
+- GET /api/risk-warnings/:warningId/status-history - 获取预警状态历史记录
+- POST /api/risk-warnings/status-history - 添加预警状态历史记录
+### 附件管理接口
+- POST /api/risk-warnings/:warningId/attachments - 上传附件
+- GET /api/risk-warnings/:warningId/attachments - 获取附件列表
+- GET /api/attachments/:attachmentId/download - 下载附件
+- GET /api/attachments/:attachmentId/preview - 预览附件（针对图片）
+- DELETE /api/attachments/:attachmentId - 删除附件
+### 系统接口
+- GET /api/health - 健康检查接口

@@ -1,0 +1,132 @@
+<div class="tag-list-container">
+  <div class="header-actions">
+    <button class="add-button" (click)="startAdd()" [disabled]="isAdding || isEditing">
+      添加标签
+    </button>
+    <div class="search-container">
+      <input 
+        type="text" 
+        class="search-input"
+        placeholder="搜索标签名称、描述或分类..."
+        [(ngModel)]="searchTerm"
+        (input)="filterTags()"
+      >
+    </div>
+  </div>
+
+  <!-- 添加标签表单 -->
+  <div class="form-container" *ngIf="isAdding">
+    <h3>添加新标签</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="tagName">标签名称:</label>
+        <input type="text" id="tagName" [(ngModel)]="newTag.name" placeholder="请输入标签名称">
+      </div>
+      <div class="form-group">
+        <label for="tagColor">标签颜色:</label>
+        <input type="color" id="tagColor" [(ngModel)]="newTag.color">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="tagCategory">所属分类:</label>
+        <select id="tagCategory" [(ngModel)]="newTag.categoryId">
+          <option value="" disabled>请选择分类</option>
+          <option *ngFor="let category of categories" [value]="category.id">
+            {{ category.name }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="tagSortOrder">排序号:</label>
+        <input type="number" id="tagSortOrder" [(ngModel)]="newTag.sortOrder" placeholder="请输入排序号">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="tagDescription">标签描述:</label>
+      <textarea id="tagDescription" [(ngModel)]="newTag.description" placeholder="请输入标签描述" rows="3"></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="submit-button" (click)="addTag()">确认添加</button>
+      <button class="cancel-button" (click)="cancelAdd()">取消</button>
+    </div>
+  </div>
+
+  <!-- 编辑标签表单 -->
+  <div class="form-container" *ngIf="isEditing && editingTag">
+    <h3>编辑标签</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="editTagName">标签名称:</label>
+        <input type="text" id="editTagName" [(ngModel)]="editingTag.name" placeholder="请输入标签名称">
+      </div>
+      <div class="form-group">
+        <label for="editTagColor">标签颜色:</label>
+        <input type="color" id="editTagColor" [(ngModel)]="editingTag.color">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="editTagCategory">所属分类:</label>
+        <select id="editTagCategory" [(ngModel)]="editingTag.categoryId">
+          <option value="" disabled>请选择分类</option>
+          <option *ngFor="let category of categories" [value]="category.id">
+            {{ category.name }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="editTagSortOrder">排序号:</label>
+        <input type="number" id="editTagSortOrder" [(ngModel)]="editingTag.sortOrder" placeholder="请输入排序号">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="editTagDescription">标签描述:</label>
+      <textarea id="editTagDescription" [(ngModel)]="editingTag.description" placeholder="请输入标签描述" rows="3"></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="submit-button" (click)="saveEdit()">保存修改</button>
+      <button class="cancel-button" (click)="cancelEdit()">取消</button>
+    </div>
+  </div>
+
+  <!-- 标签列表 -->
+  <div class="tag-grid">
+    <div *ngFor="let tag of filteredTags" class="tag-card">
+      <div class="tag-header">
+        <div class="tag-info">
+          <div class="tag-name" [style.backgroundColor]="tag.color">
+            {{ tag.name }}
+          </div>
+          <div class="tag-category">
+            分类: {{ getCategoryName(tag.categoryId) }}
+          </div>
+        </div>
+        <div class="tag-actions">
+          <button class="edit-button" (click)="startEdit(tag)" [disabled]="isAdding || isEditing">编辑</button>
+          <button class="delete-button" (click)="deleteTag(tag.id)" [disabled]="isAdding || isEditing">删除</button>
+        </div>
+      </div>
+      <div class="tag-details">
+        <div class="tag-property">
+          <strong>ID:</strong> {{ tag.id }}
+        </div>
+        <div class="tag-property">
+          <strong>描述:</strong> {{ tag.description || '无描述' }}
+        </div>
+        <div class="tag-property">
+          <strong>排序号:</strong> {{ tag.sortOrder }}
+        </div>
+        <div class="tag-property">
+          <strong>创建时间:</strong> {{ tag.createTime }}
+        </div>
+      </div>
+    </div>
+    <div *ngIf="filteredTags.length === 0 && tags.length > 0" class="empty-message">
+      没有找到匹配的标签
+    </div>
+    <div *ngIf="tags.length === 0" class="empty-message">
+      暂无标签，请添加新标签
+    </div>
+  </div>
+</div>

@@ -1,0 +1,401 @@
+<!-- 选项卡 -->
+<nz-tabset [(nzSelectedIndex)]="activeTabIndex" nzType="card" nzSize="small">
+      <!-- 风险预警选项卡 -->
+      <nz-tab nzTitle="风险预警">
+        <!-- 工单状态显示区域 -->
+        <div class="work-order-status-section">
+          <div class="status-header">
+            <h3 class="section-title">工单状态</h3>
+            <nz-tag 
+               [nzColor]="getCurrentStatus().color" 
+                class="status-tag"
+                nzSize="large"
+              >
+               {{ getCurrentStatus().text }}
+              </nz-tag>
+          </div>
+          <div class="status-description">
+              {{ getCurrentStatus().description }}
+            </div>
+          <!-- 在W2、W3、W6状态下显示当前处理人员 -->
+          <div *ngIf="(workOrderStatus === 'W2' || workOrderStatus === 'W3' || workOrderStatus === 'W6') && alert.assigneeId" class="assignee-info">
+            <i nz-icon nzType="user" nzTheme="outline"></i>
+            <span class="assignee-label">当前处理人员：</span>
+            <span class="assignee-name">{{ getAssignedUserName() }}</span>
+          </div>
+          <div class="action-hint">
+            <i nz-icon nzType="info-circle" nzTheme="outline"></i>
+            {{ getActionHint() }}
+          </div>
+        </div>
+        
+        <!-- 状态流转指示器 -->
+        <div class="status-flow-section">
+          <h3 class="section-title">工单流转进度</h3>
+          <nz-steps 
+              [nzCurrent]="getStatusStepIndex()" 
+              [nzStatus]="workOrderStatus === 'W6' ? 'error' : 'process'"
+              nzSize="small"
+              class="status-steps"
+          >
+            <nz-step 
+              *ngFor="let step of statusSteps; index as i" 
+              [nzTitle]="getStepTitle(i)"
+              [nzDescription]="getStepDescription(i)"
+            ></nz-step>
+          </nz-steps>
+        </div>
+        
+        <!-- 预警基本信息 -->
+        <div class="alert-info-section">
+          <h3 class="section-title">预警基本信息</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <label class="info-label">预警编号：</label>
+              <span class="info-value">{{ alert.code || alert.id }}</span>
+            </div>
+            <div class="info-item">
+              <label class="info-label">预警级别：</label>
+              <span class="info-value">{{ alert.level }}</span>
+            </div>
+            <div class="info-item">
+              <label class="info-label">预警时间：</label>
+              <span class="info-value">{{ alert.time | date: 'yyyy-MM-dd HH:mm:ss' }}</span>
+            </div>
+            <div class="info-item">
+              <label class="info-label">预警来源：</label>
+              <span class="info-value">{{ alert.source }}</span>
+            </div>
+            <div class="info-item">
+              <label class="info-label">涉及人员：</label>
+              <span class="info-value">{{ alert.personName }}</span>
+            </div>
+            <div class="info-item">
+              <label class="info-label">所属部门：</label>
+              <span class="info-value">{{ alert.department }} - {{ alert.unit }}</span>
+            </div>
+            <!-- 被分配人信息：当状态为W2或W3时显示 -->
+            <div class="info-item" *ngIf="alert.assigneeId && (workOrderStatus === 'W2' || workOrderStatus === 'W3')">
+              <label class="info-label">被分配人：</label>
+              <span class="info-value">
+                {{ getAssignedUserName() }}
+                <nz-tag *ngIf="workOrderStatus === 'W2' && userRole === 'IA' && isAssignedUser()" nzColor="success">
+                  待您签收
+                </nz-tag>
+              </span>
+            </div>
+            <div class="info-item">
+              <label class="info-label">工单状态：</label>
+              <nz-tag 
+                 [nzColor]="getCurrentStatus().color" 
+                  class="status-tag-small"
+                >
+                 {{ getCurrentStatus().text }}
+                </nz-tag>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 预警描述 -->
+        <div class="alert-description-section">
+          <h3 class="section-title">预警描述</h3>
+          <div class="description-content">
+            {{ alert.description || '暂无详细描述' }}
+          </div>
+        </div>
+      </nz-tab>
+      
+      <!-- 交办记录选项卡 -->
+      <nz-tab nzTitle="交办记录">
+        <div class="assignment-records-section">
+          <h3 class="section-title">交办历史记录</h3>
+          
+          <!-- 时间轴组件 -->
+          <div *ngIf="taskHistories && taskHistories.length > 0" class="timeline-container">
+            <nz-timeline nzMode="left">
+              <nz-timeline-item 
+                *ngFor="let history of taskHistories; index as i" 
+                [nzColor]="i === taskHistories.length - 1 ? 'blue' : ''"
+              >
+                <div class="timeline-content">
+                  <div class="timeline-header">
+                    <span class="timeline-operator">{{ history.operatorName }}</span>
+                    <span class="timeline-time">{{ history.operateTime | date: 'yyyy-MM-dd HH:mm:ss' }}</span>
+                  </div>
+                  <div class="timeline-operation">
+                    <strong>{{ history.operation }}</strong>
+                  </div>
+                  <div class="timeline-status-change">
+                    <nz-tag 
+                      [nzColor]="(workOrderStatuses[history.newStatus] && workOrderStatuses[history.newStatus].color) || 'default'"
+                      class="status-change-tag"
+                    >
+                      {{ getStatusChangeText(history) }}
+                    </nz-tag>
+                  </div>
+                  <div class="timeline-remark" *ngIf="history.remark">
+                    <label>备注：</label>
+                    <span>{{ history.remark }}</span>
+                  </div>
+                </div>
+              </nz-timeline-item>
+            </nz-timeline>
+          </div>
+          
+          <!-- 无记录时显示 -->
+          <div *ngIf="!taskHistories || taskHistories.length === 0" class="empty-records">
+            <nz-empty nzDescription="暂无交办记录"></nz-empty>
+          </div>
+        </div>
+      </nz-tab>
+      
+      <!-- 办理记录选项卡 -->
+      <nz-tab nzTitle="办理记录">
+        <div class="handling-records-section">
+          <!-- 办理详情展示区 -->
+          <div class="handling-detail-section">
+            <h3 class="section-title">最后一次办理详情</h3>
+            
+            <div *ngIf="selectedHistory" class="handling-detail-content">
+              <div class="detail-header">
+                <div class="detail-meta">
+                  <span class="detail-operator">办理人：{{ selectedHistory.operatorName }}</span>
+                  <span class="detail-time">办理时间：{{ selectedHistory.operateTime | date: 'yyyy-MM-dd HH:mm:ss' }}</span>
+                </div>
+                <div class="detail-operation">
+                  <strong>{{ selectedHistory.operation }}</strong>
+                </div>
+              </div>
+              
+              <!-- 状态变化显示 -->
+              <div class="status-change-section">
+                <h4 class="subsection-title">状态变化</h4>
+                <div class="status-change-display">
+                  <div *ngIf="selectedHistory.oldStatus" class="status-item old-status">
+                    <nz-tag [nzColor]="getHistoryStatusColor(selectedHistory.oldStatus)">
+                      {{ getEnhancedStatusText(selectedHistory.oldStatus) }}
+                    </nz-tag>
+                  </div>
+                  <div class="status-arrow" *ngIf="selectedHistory.oldStatus">
+                    <nz-icon nzType="right" nzTheme="outline"></nz-icon>
+                  </div>
+                  <div class="status-item new-status">
+                    <nz-tag [nzColor]="getHistoryStatusColor(selectedHistory.newStatus)">
+                      {{ getEnhancedStatusText(selectedHistory.newStatus, selectedHistory.oldStatus) }}
+                    </nz-tag>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- 办理说明 -->
+              <div class="remark-section" *ngIf="selectedHistory.remark">
+                <h4 class="subsection-title">办理说明</h4>
+                <div class="remark-content">
+                  {{ selectedHistory.remark }}
+                </div>
+              </div>
+              
+              <!-- 附件列表 -->
+              <div class="attachments-section" *ngIf="selectedHistory.attachments && selectedHistory.attachments.length > 0">
+                <h4 class="subsection-title">附件列表</h4>
+                <div class="attachments-grid">
+                  <div 
+                    *ngFor="let attachment of selectedHistory.attachments" 
+                    class="attachment-item"
+                    (click)="previewAttachment(attachment)"
+                  >
+                    <div class="attachment-icon">
+                      <nz-icon nzType="{{ getFileIcon(attachment) }}" nzTheme="outline" style="font-size: 24px;"></nz-icon>
+                    </div>
+                    <div class="attachment-info">
+                      <div class="attachment-name">{{ attachment.fileName }}</div>
+                      <div class="attachment-meta" *ngIf="attachment.uploaderName && attachment.uploadTime">
+                        {{ attachment.uploaderName }} · {{ attachment.uploadTime | date: 'yyyy-MM-dd HH:mm' }}
+                      </div>
+                      <div class="attachment-actions">
+                        <a (click)="$event.stopPropagation(); previewAttachment(attachment)" class="action-link">预览</a>
+                        <a (click)="$event.stopPropagation(); downloadAttachment(attachment)" class="action-link">下载</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- 无附件提示 -->
+              <div class="no-attachments" *ngIf="!selectedHistory.attachments || selectedHistory.attachments.length === 0">
+                暂无附件
+              </div>
+            </div>
+            
+            <!-- 无记录提示 -->
+            <div *ngIf="!selectedHistory" class="no-handling-record">
+              <nz-empty nzDescription="暂无办理记录"></nz-empty>
+            </div>
+          </div>
+          
+          <!-- 工单处理表单 -->
+          <div class="work-order-form-section">
+            <h3 class="section-title">处理工单</h3>
+            <div class="form-header" *ngIf="shouldShowForm()">
+              <nz-tag 
+                 [nzColor]="getCurrentStatus().color" 
+                  class="form-status-tag"
+                >
+                 {{ getCurrentStatus().text }}
+                </nz-tag>
+              <span class="form-action-text">{{ getActionHint() }}</span>
+              <!-- 当前用户角色显示 -->
+              <nz-tag nzColor="default" class="role-tag">
+                {{ userRole === 'SA' ? '安全管理员' : '调查分析员' }}
+              </nz-tag>
+            </div>
+            
+            <!-- 可用操作提示 -->
+            <div class="available-actions" *ngIf="getAvailableActions().length > 0">
+              <span class="actions-label">可用操作：</span>
+              <nz-tag 
+                *ngFor="let action of getAvailableActions()" 
+                nzColor="blue" 
+                nzSize="small"
+                class="action-tag"
+              >
+                {{ action }}
+              </nz-tag>
+            </div>
+            
+            <!-- 分配区域：只有SA在W1状态可以看到 -->
+            <div class="form-item" *ngIf="shouldShowElement('assignSection')">
+              <label class="form-label">分配给 <span class="required">*</span></label>
+              <nz-select 
+                nzPlaceHolder="请选择调查分析员" 
+                [(ngModel)]="form.assignedTo"
+                nzShowSearch
+                nzAllowClear
+                [nzDisabled]="!hasPermission('分配')"
+              >
+                <nz-option 
+                  *ngFor="let user of iaUsers" 
+                  [nzValue]="user.id" 
+                  [nzLabel]="user.name"
+                ></nz-option>
+                <!-- 只显示IA角色的用户作为可分配对象 -->
+              </nz-select>
+            </div>
+            
+            <!-- 处理方式选择：根据角色和状态动态显示 -->
+            <div class="form-item" *ngIf="shouldShowElement('handleMethodSelect')">
+              <label class="form-label">处理方式 <span class="required">*</span></label>
+              <nz-select 
+                nzPlaceHolder="{{ workOrderStatus === 'W4' ? '请选择审核结果' : '请选择处理方式' }}" 
+                [(ngModel)]="form.handleMethod"
+                nzShowSearch
+                nzAllowClear
+                [nzDisabled]="!hasPermission('签收') && !hasPermission('处置') && !hasPermission('审核') && !hasPermission('重新处置')"
+                nzRequired
+                class="w-full"
+              >
+                <nz-option 
+                  *ngFor="let method of getHandleMethods()" 
+                  [nzValue]="method.value" 
+                  [nzLabel]="method.label"
+                ></nz-option>
+              </nz-select>
+            </div>
+            
+            <!-- 处理内容输入框 -->
+            <div class="form-item" *ngIf="shouldShowElement('handleContentInput')">
+              <label class="form-label">处理内容 <span class="required">*</span></label>
+              <nz-input-group nzSize="large">
+                <textarea 
+                  nz-input 
+                  placeholder="请输入处理内容" 
+                  [(ngModel)]="form.handleContent"
+                  rows="4"
+                  [disabled]="!shouldShowForm()"
+                ></textarea>
+              </nz-input-group>
+            </div>
+            
+
+            
+            <!-- 附件上传区域 -->
+            <div class="form-item" *ngIf="shouldShowForm() && workOrderStatus !== 'W2' && workOrderStatus !== 'W6'">
+              <label class="form-label">附件上传</label>
+              <nz-upload 
+                nzListType="picture-card" 
+                [nzFileList]="uploadFileList" 
+                [nzBeforeUpload]="handleFileChange"
+                [nzMultiple]="true"
+                [nzDisabled]="!shouldShowForm() || loading"
+              >
+                <div>
+                  <nz-icon nzType="plus"></nz-icon>
+                  <div style="margin-top: 8px;">上传附件</div>
+                </div>
+              </nz-upload>
+            </div>
+            
+            <!-- 表单按钮区域 -->
+            <div class="form-actions" *ngIf="shouldShowForm()">
+              <button 
+                nz-button 
+                nzType="default" 
+                (click)="handleCancel()"
+                [disabled]="loading"
+              >
+                取消
+              </button>
+              <button 
+                nz-button 
+                nzType="primary" 
+                (click)="handleSubmit()"
+                [disabled]="loading || !shouldShowForm()"
+                [nzLoading]="loading"
+                [ngClass]="{'sign-receipt-btn': (workOrderStatus === 'W2' || workOrderStatus === 'W6') && userRole === 'IA' && isAssignedUser()}"
+              >
+                {{ getSubmitButtonText() }}
+              </button>
+            </div>
+            
+            <!-- 无权限提示 -->
+            <div class="permission-denied" *ngIf="!shouldShowForm()">
+              <nz-icon nzType="lock" nzTheme="outline" class="permission-denied-icon"></nz-icon>
+              <p>当前用户无此操作权限</p>
+              <p class="hint-text">{{ getUserPermissionHint() }}</p>
+            </div>
+          </div>
+          
+          <!-- 历史办理记录列表 -->
+          <div class="history-records-section">
+            <h3 class="section-title">历史办理记录</h3>
+            
+            <div *ngIf="taskHistories && taskHistories.length > 0" class="history-list">
+              <div 
+                *ngFor="let history of taskHistories.reverse()" 
+                class="history-item"
+                [class.selected]="selectedHistory && selectedHistory.id === history.id"
+                (click)="selectHistory(history)"
+              >
+                <div class="history-item-header">
+                  <span class="history-operator">{{ history.operatorName }}</span>
+                  <span class="history-time">{{ history.operateTime | date: 'yyyy-MM-dd HH:mm' }}</span>
+                </div>
+                <div class="history-item-operation">
+                  {{ history.operation }}
+                </div>
+                <div class="history-item-status">
+                  <nz-tag [nzColor]="getHistoryStatusColor(history.newStatus)">
+                    {{ getEnhancedStatusText(history.newStatus, history.oldStatus) }}
+                  </nz-tag>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 无历史记录提示 -->
+            <div *ngIf="!taskHistories || taskHistories.length === 0" class="no-history-records">
+              <nz-empty nzDescription="暂无历史办理记录"></nz-empty>
+            </div>
+          </div>
+        </div>
+      </nz-tab>
+</nz-tabset>

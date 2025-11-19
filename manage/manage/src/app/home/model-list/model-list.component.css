@@ -1,0 +1,105 @@
+.model-list-card {
+  width: 100%;
+}
+
+.model-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+}
+
+.search-item {
+  flex: 1;
+  min-width: 300px;
+}
+
+.filter-label {
+  margin-right: 8px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.65);
+  min-width: 80px;
+}
+
+.filter-select {
+  width: 180px;
+}
+
+.filter-datepicker {
+  width: 260px;
+}
+
+.filter-actions {
+  margin-left: auto;
+}
+
+.model-table {
+  width: 100%;
+}
+
+.model-name {
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.model-description {
+  color: rgba(0, 0, 0, 0.65);
+  max-width: 400px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no-data {
+  text-align: center;
+  padding: 60px 0;
+}
+
+.model-detail {
+  line-height: 2;
+}
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+  .model-filters {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .filter-item {
+    width: 100%;
+  }
+  
+  .search-item {
+    min-width: auto;
+  }
+  
+  .filter-select,
+  .filter-datepicker {
+    width: 100%;
+    max-width: 400px;
+  }
+  
+  .filter-actions {
+    margin-left: 0;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 768px) {
+  .model-table {
+    font-size: 12px;
+  }
+  
+  .model-description {
+    max-width: 200px;
+  }
+}

@@ -1,0 +1,176 @@
+.alert-center-card {
+  margin: 16px;
+  width: calc(100% - 32px);
+}
+
+.alert-filters {
+  margin-bottom: 16px;
+  padding: 16px;
+  background: #f5f5f5;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+}
+
+.filter-label {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.filter-select {
+  width: 180px;
+}
+
+.filter-datepicker {
+  width: 300px;
+}
+
+.filter-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+}
+
+.alert-table {
+  width: 100%;
+}
+
+.alert-row {
+  transition: all 0.2s ease;
+}
+
+.alert-row:hover {
+  background-color: #f0f7ff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.alert-row:active {
+  background-color: #e6f2ff !important;
+  transform: translateY(0);
+}
+
+.alert-title {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resolved-text {
+  color: #52c41a;
+}
+
+.no-data {
+  margin-top: 48px;
+  text-align: center;
+}
+
+/* 统计分析样式 */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 300px;
+}
+
+.mt-4 {
+  margin-top: 16px;
+}
+
+.department-stats,
+.source-stats {
+  padding: 16px;
+}
+
+.department-item,
+.source-item {
+  margin-bottom: 12px;
+}
+
+.department-name,
+.source-name {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.stats-footer {
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 响应式设计 */
+@media (max-width: 1400px) {
+  .alert-table {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .alert-filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  
+  .filter-actions {
+    margin-left: 0;
+    justify-content: center;
+  }
+  
+  .alert-table {
+    font-size: 12px;
+  }
+  
+  .alert-title {
+    max-width: 120px;
+  }
+}
+
+@media (max-width: 768px) {
+  .alert-center-card {
+    margin: 8px;
+    width: calc(100% - 16px);
+  }
+  
+  .alert-filters {
+    padding: 12px;
+  }
+  
+  .filter-select,
+  .filter-datepicker {
+    width: 100%;
+  }
+  
+  .alert-table {
+    font-size: 11px;
+  }
+  
+  .alert-title {
+    max-width: 100px;
+  }
+  
+  .filter-actions button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  
+  /* 统计分析响应式 */
+  .department-stats,
+  .source-stats {
+    padding: 8px;
+  }
+  
+  .stats-footer {
+    justify-content: center;
+  }
+}

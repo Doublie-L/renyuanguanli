@@ -1,0 +1,592 @@
+.handling-records-section {
+  padding: 20px 0;
+}
+
+.section-title {
+  margin-bottom: 16px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+}
+
+/* 风险预警选项卡样式 */
+.work-order-status-section,
+.status-flow-section,
+.alert-info-section,
+.alert-description-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* 工单状态显示区域样式 */
+.work-order-status-section {
+  .status-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  
+  .status-tag {
+    font-size: 16px;
+    padding: 6px 16px;
+  }
+  
+  .status-description {
+    color: #666;
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+  
+  .action-hint {
+    color: #999;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+/* 状态流转指示器样式 */
+.status-flow-section {
+  .status-steps {
+    padding: 20px 0;
+  }
+  
+  nz-steps[nzSize="small"] {
+    .ant-steps-item-process .ant-steps-item-icon,
+    .ant-steps-item-process .ant-steps-item-icon > .ant-steps-icon {
+      font-size: 16px;
+    }
+    
+    .ant-steps-item-finish .ant-steps-item-icon {
+      border-color: #52c41a;
+      background: #f6ffed;
+    }
+    
+    .ant-steps-item-finish .ant-steps-item-icon > .ant-steps-icon {
+      color: #52c41a;
+    }
+    
+    .ant-steps-item-title {
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    
+    .ant-steps-item-description {
+      font-size: 12px;
+      color: #999;
+    }
+  }
+}
+
+/* 预警基本信息样式 */
+.alert-info-section {
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  
+  .info-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .info-label {
+    color: #666;
+    font-size: 14px;
+    min-width: 80px;
+  }
+  
+  .info-value {
+    color: #333;
+    font-size: 14px;
+    word-break: break-word;
+  }
+  
+  .status-tag-small {
+    font-size: 12px;
+    padding: 2px 8px;
+  }
+}
+
+/* 预警描述样式 */
+.alert-description-section {
+  .description-content {
+    color: #333;
+    line-height: 1.8;
+    padding: 12px;
+    background: #fafafa;
+    border-radius: 6px;
+    border-left: 4px solid #1890ff;
+    min-height: 80px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+/* 交办记录选项卡样式 */
+.assignment-records-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.timeline-container {
+  margin-top: 16px;
+}
+
+nz-timeline {
+  .timeline-content {
+    padding: 12px 16px;
+    background: #fafafa;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    transition: all 0.3s;
+    
+    &:hover {
+      background: #e6f7ff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+  }
+  
+  .timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  
+  .timeline-operator {
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+  }
+  
+  .timeline-time {
+    font-size: 12px;
+    color: #999;
+  }
+  
+  .timeline-operation {
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 8px;
+  }
+  
+  .timeline-status-change {
+    margin-bottom: 8px;
+  }
+  
+  .status-change-tag {
+    font-size: 12px;
+  }
+  
+  .timeline-remark {
+    font-size: 14px;
+    color: #666;
+    line-height: 1.6;
+    padding: 8px 0;
+  }
+  
+  .timeline-remark label {
+    font-weight: 500;
+    margin-right: 8px;
+  }
+}
+
+.empty-records {
+  padding: 40px 0;
+}
+
+/* 办理详情展示区样式 */
+.handling-detail-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.handling-detail-content {
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  
+  .detail-meta {
+    display: flex;
+    gap: 20px;
+    font-size: 14px;
+    color: #666;
+  }
+  
+  .detail-operator,
+  .detail-time {
+    display: inline-block;
+  }
+  
+  .detail-operation {
+    font-size: 16px;
+    color: #333;
+  }
+}
+
+/* 状态变化区域样式 */
+.status-change-section {
+  margin-bottom: 20px;
+  
+  .subsection-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 12px;
+  }
+  
+  .status-change-display {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #f5f5f5;
+    border-radius: 6px;
+  }
+  
+  .status-item {
+    display: flex;
+    align-items: center;
+  }
+  
+  .status-arrow {
+    color: #999;
+  }
+}
+
+/* 办理说明样式 */
+.remark-section {
+  margin-bottom: 20px;
+  
+  .subsection-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 12px;
+  }
+  
+  .remark-content {
+    padding: 12px;
+    background: #fafafa;
+    border-radius: 6px;
+    border-left: 4px solid #1890ff;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+/* 附件列表样式 */
+.attachments-section {
+  margin-bottom: 16px;
+  
+  .subsection-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 12px;
+  }
+  
+  .attachments-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  
+  .attachment-item {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    background: #fafafa;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s;
+    
+    &:hover {
+      background: #e6f7ff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+  }
+  
+  .attachment-icon {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border-radius: 4px;
+    margin-right: 12px;
+  }
+  
+  .attachment-info {
+    flex: 1;
+    min-width: 0;
+  }
+  
+  .attachment-name {
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .attachment-actions {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+  }
+  
+  .action-link {
+    color: #1890ff;
+    text-decoration: none;
+    cursor: pointer;
+    
+    &:hover {
+      color: #40a9ff;
+      text-decoration: underline;
+    }
+  }
+}
+
+.no-attachments {
+  text-align: center;
+  color: #999;
+  padding: 20px;
+  font-size: 14px;
+}
+
+.no-handling-record {
+  padding: 40px 0;
+}
+
+/* 历史办理记录列表样式 */
+.history-records-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.history-list {
+  .history-item {
+    padding: 16px;
+    border-radius: 6px;
+    border: 1px solid #f0f0f0;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+    
+    &:hover {
+      border-color: #1890ff;
+      box-shadow: 0 2px 8px rgba(24, 144, 255, 0.1);
+    }
+    
+    &.selected {
+      border-color: #1890ff;
+      background: #e6f7ff;
+    }
+    
+    .history-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    
+    .history-operator {
+      font-size: 14px;
+      font-weight: 500;
+      color: #333;
+    }
+    
+    .history-time {
+      font-size: 12px;
+      color: #999;
+    }
+    
+    .history-item-operation {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    
+    .history-item-status {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+}
+
+.no-history-records {
+  padding: 40px 0;
+}
+
+/* 工单处理表单样式 */
+.work-order-form-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.form-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.form-status-tag {
+  margin-right: 12px;
+}
+
+.form-action-text {
+  font-size: 14px;
+  color: #666;
+  flex: 1;
+}
+
+// 角色标签样式
+.role-tag {
+  background-color: #e6f7ff;
+  color: #1890ff;
+  border-color: #91d5ff;
+}
+
+// 可用操作提示样式
+.available-actions {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background-color: #f0f5ff;
+  border-radius: 4px;
+  border-left: 4px solid #1890ff;
+}
+
+.actions-label {
+  font-size: 14px;
+  color: #666;
+  margin-right: 8px;
+}
+
+.action-tag {
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+
+// 表单按钮区域样式
+.form-actions {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #e8e8e8;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+// 签收按钮样式 - 为W2状态下被分配的IA用户专门设计
+.sign-receipt-btn {
+  background-color: #1890ff !important;
+  border-color: #1890ff !important;
+  font-weight: bold !important;
+  color: white !important;
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.3) !important;
+  transition: all 0.3s ease;
+}
+
+.sign-receipt-btn:hover {
+  background-color: #40a9ff !important;
+  border-color: #40a9ff !important;
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.4) !important;
+  transform: translateY(-1px);
+}
+
+.sign-receipt-btn:active {
+  background-color: #096dd9 !important;
+  border-color: #096dd9 !important;
+  transform: translateY(0);
+}
+
+// 无权限时的提示样式
+.permission-denied {
+  text-align: center;
+  padding: 40px 20px;
+  color: #999;
+}
+
+.permission-denied-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  color: #d9d9d9;
+}
+
+.form-item {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #333;
+}
+
+.required {
+  color: #ff4d4f;
+  margin-left: 4px;
+}
+
+// 处理人员信息样式
+.assignee-info {
+  margin: 12px 0;
+  padding: 8px 12px;
+  background-color: #f5f7fa;
+  border-left: 4px solid #1890ff;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+}
+
+.assignee-info i {
+  margin-right: 8px;
+  color: #1890ff;
+}
+
+.assignee-label {
+  color: #666;
+  margin-right: 4px;
+}
+
+.assignee-name {
+  color: #1890ff;
+  font-weight: 500;
+}

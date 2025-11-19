@@ -1,0 +1,44 @@
+/* 全局样式重置 */
+* {
+  margin: 0;
+  padding: 0;
+}
+
+/* 头部样式 */
+.nz-header {
+  background: #001529;
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Logo样式 */
+.logo {
+  width: 120px;
+  height: 31px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 16px 24px 16px 0;
+  float: left;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+/* 内容区域样式 */
+.site-content {
+  min-height: 400px;
+}
+
+/* 标题样式 */
+h1 {
+  margin-bottom: 16px;
+}
+
+/* 段落样式 */
+p {
+  margin-bottom: 16px;
+  line-height: 1.6;
+}

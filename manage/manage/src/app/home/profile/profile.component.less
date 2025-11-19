@@ -1,0 +1,1305 @@
+.police-person-list {
+  padding: 16px;
+  height: calc(100vh - 160px);
+  display: flex;
+  flex-direction: column;
+
+  .header-tabs {
+    margin-bottom: 20px;
+
+    :global(.ant-tabs-tab) {
+      font-size: 14px;
+      font-weight: 500;
+    }
+  }
+
+  .content-container {
+    display: flex;
+    flex: 1;
+    gap: 20px;
+    overflow: hidden;
+
+    .filter-panel {
+      width: 300px;
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 4px;
+      padding: 16px;
+      overflow-y: auto;
+      box-sizing: border-box;
+
+      .filter-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        color: #262626;
+        display: flex;
+        align-items: center;
+      }
+
+      .filter-section {
+        margin-bottom: 16px;
+
+        .section-title {
+          font-size: 14px;
+          font-weight: 500;
+          margin-bottom: 10px;
+          color: #262626;
+          display: flex;
+          align-items: center;
+        }
+
+        .filter-item {
+          margin-bottom: 12px;
+
+          .filter-label {
+            display: block;
+            font-size: 13px;
+            color: #595959;
+            margin-bottom: 4px;
+          }
+
+          .filter-select,
+          .filter-input {
+            width: 100%;
+            box-sizing: border-box;
+          }
+
+          .filter-datepicker {
+            width: 100%;
+            box-sizing: border-box;
+          }
+        }
+
+        .checkbox-group,
+        .radio-group {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin: 0 -2px;
+
+          label {
+            font-size: 13px;
+            color: #595959;
+            margin-bottom: 8px;
+            padding: 0 2px;
+            box-sizing: border-box;
+          }
+        }
+      }
+
+      .filter-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid #f0f0f0;
+        box-sizing: border-box;
+      }
+    }
+
+    .person-list-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 4px;
+      overflow: hidden;
+
+      .list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 24px;
+        border-bottom: 1px solid #e8e8e8;
+
+        h3 {
+          font-size: 16px;
+          font-weight: 600;
+          color: #262626;
+          margin: 0;
+        }
+
+        .list-summary {
+          font-size: 14px;
+          color: #8c8c8c;
+        }
+      }
+
+      .person-cards {
+  padding: 12px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+
+  .person-card {
+    border: 1px solid #e8e8e8;
+    border-radius: 6px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    min-height: 180px;
+    max-height: 220px;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+
+    &:hover {
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+      transform: translateY(-1px);
+    }
+
+    .card-content {
+                padding: 12px 10px 2px; /* padding-bottom设置为2px */
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+
+                .person-info {
+                  display: flex;
+                  align-items: flex-start;
+                  justify-content: space-between;
+                  gap: 10px;
+                  margin-bottom: 10px;
+                  flex-shrink: 0;
+                  
+                  .personnel-type-tag {
+                    flex-shrink: 0;
+                    margin-top: 2px;
+                    font-size: 11px;
+                    padding: 1px 6px;
+                    height: auto;
+                    line-height: 1.3;
+                    border-radius: 10px;
+                  }
+
+        .person-avatar {
+          width: 55px;
+          height: 55px;
+          border-radius: 50%;
+          object-fit: cover;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          transition: all 0.3s ease;
+          border: 2px solid #fff;
+        }
+
+        .person-details {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+
+          .person-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #262626;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.2;
+
+            .person-rank {
+              font-size: 13px;
+              color: #8c8c8c;
+              font-weight: normal;
+            }
+          }
+
+          .person-position {
+            font-size: 14px;
+            color: #1890ff;
+            line-height: 1.2;
+            font-weight: 500;
+          }
+
+          .person-department {
+            font-size: 13px;
+            color: #595959;
+            line-height: 1.2;
+          }
+
+          .person-basic-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #8c8c8c;
+
+            span {
+              &:first-child {
+                font-family: monospace;
+                color: #666;
+              }
+            }
+          }
+
+          .person-more-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #8c8c8c;
+
+            span {
+              max-width: 45%;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+          }
+        }
+      }
+
+              .tags-container {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                padding-top: 0; /* 取消上边距 */
+                border-top: 1px solid #f5f5f5;
+                min-height: 40px;
+                flex: 1;
+
+                /* 左侧荣誉标题区域 */
+                .honor-title-section {
+                  flex-shrink: 0;
+                  width: 20px; /* 调整为2个字符宽度 */
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  writing-mode: vertical-rl; /* 竖排文字 */
+                  text-orientation: mixed;
+                  
+                  .section-title {
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #1890ff; /* 修改为好看的蓝色文本 */
+                    white-space: nowrap;
+                    line-height: 1.2;
+                    letter-spacing: 0.5px;
+                    padding-top: 4px;
+                    padding-bottom: 4px;
+                    display: flex;
+                    align-items: center;
+                    border-right: 1px solid #e6f7ff; /* 修改为配套的浅蓝色分割线 */
+                    /* 添加分割线 */
+                    justify-content: center;
+                    width: 100%;
+                    height: 100%;
+                  }
+                }
+
+                /* 右侧标签区域 */
+                .tags-section {
+                  flex: 1;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 4px;
+                  align-items: center;
+                  align-content: center;
+                  justify-content: center; /* 修改为居中显示 */
+
+                  :global(.ant-tag) {
+                    font-size: 11px;
+                    padding: 1px 6px;
+                    height: auto;
+                    line-height: 1.3;
+                    border-radius: 10px;
+                    flex-shrink: 0;
+                    max-width: calc(33.333% - 8px);
+                  }
+                  
+                  /* 空状态样式 */
+                  .empty-honor-state {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    width: 100%;
+                    height: 40px;
+                    opacity: 0.6;
+                    transition: all 0.3s ease;
+                    
+                    &:hover {
+                      opacity: 0.8;
+                    }
+                    
+                    .empty-icon {
+                      font-size: 14px;
+                      color: #d9d9d9;
+                      margin-bottom: 2px;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      
+                      i {
+                        transform: scale(0.9);
+                        transition: transform 0.3s ease;
+                      }
+                    }
+                    
+                    .empty-text {
+                      font-size: 10px;
+                      color: #bfbfbf;
+                      text-align: center;
+                      font-weight: 400;
+                      letter-spacing: 0.5px;
+                    }
+                  }
+                }
+
+                .special-tags {
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 3px;
+                  align-items: center;
+                  justify-content: center;
+                  width: 100%;
+                }
+              }
+            }
+
+            .card-actions {
+              display: flex;
+              justify-content: flex-end;
+              padding: 0 10px 8px;
+              border-top: 1px solid #f0f0f0;
+              margin-top: auto;
+
+              button {
+                  font-size: 12px;
+                  padding: 0 10px;
+                  height: 26px;
+                  line-height: 26px;
+                  border-radius: 4px;
+                }
+            }
+          }
+        }
+
+      .no-data {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 400px;
+      }
+
+      .loading-container {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 400px;
+        width: 100%;
+
+        .loading-text {
+          margin-top: 16px;
+          color: #8c8c8c;
+        }
+      }
+    }
+  }
+}
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+  .police-person-list {
+    .content-container {
+      .person-list-panel {
+        .person-cards {
+          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+          gap: 14px;
+          padding: 14px;
+
+          .person-card {
+            min-height: 180px;
+            max-height: 220px;
+
+            .card-content {
+              padding: 14px 10px 2px; /* padding-bottom设置为2px */
+
+              .person-info {
+                gap: 10px;
+                margin-bottom: 10px;
+              }
+              
+              .person-details {
+                .person-name { font-size: 16px; gap: 6px; }
+                .person-position, .person-department { font-size: 14px; }
+                .person-basic-info, .person-more-info { font-size: 12px; }
+              }
+
+              .person-avatar {
+                width: 55px;
+                height: 55px;
+                border-radius: 50%;
+                border: 2px solid #fff;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+              }
+
+              :global(.ant-tag) {
+                font-size: 11px;
+                padding: 2px 6px;
+                border-radius: 10px;
+              }
+
+              .tags-container {
+                padding-top: 0; /* 取消上边距 */
+                gap: 6px;
+                align-items: center;
+                
+                .honor-title-section {
+                  width: 18px; /* 调整为2个字符宽度 */
+                  writing-mode: vertical-rl; /* 竖排文字 */
+                  text-orientation: mixed;
+                  justify-content: center;
+                  
+                  .section-title {
+                      font-size: 11px;
+                      line-height: 1.2;
+                      letter-spacing: 0.5px;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      width: 100%;
+                      height: 100%;
+                    }
+                }
+                
+                .tags-section {
+                  gap: 3px;
+                  
+                  :global(.ant-tag) {
+                    font-size: 10px;
+                    padding: 1px 5px;
+                  }
+                  
+                  /* 响应式空状态样式 */
+                  .empty-honor-state {
+                    height: 36px;
+                    
+                    .empty-icon {
+                      font-size: 12px;
+                      margin-bottom: 1px;
+                      
+                      i {
+                        transform: scale(0.8);
+                      }
+                    }
+                    
+                    .empty-text {
+                      font-size: 9px;
+                      letter-spacing: 0.3px;
+                    }
+                  }
+                }
+              }
+            }
+
+            .card-actions {
+              padding: 0 10px 8px;
+              button { font-size: 12px; height: 26px; padding: 0 10px; line-height: 26px; }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 992px) {
+  .police-person-list {
+    .content-container {
+      flex-direction: column;
+
+      .filter-panel {
+        width: 100%;
+        max-height: 280px;
+      }
+
+      .person-list-panel {
+        .person-cards {
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          gap: 12px;
+          padding: 12px;
+
+          .person-card {
+            min-height: 160px;
+            max-height: 200px;
+
+            .card-content {
+              padding: 12px 10px 2px; /* padding-bottom设置为2px */
+
+              .person-info {
+                gap: 8px;
+                margin-bottom: 8px;
+                align-items: center;
+              }
+
+              .person-details {
+                gap: 4px;
+                .person-name { font-size: 15px; gap: 5px; }
+                .person-position, .person-department { font-size: 13px; }
+                .person-basic-info, .person-more-info { font-size: 11px; }
+              }
+
+              .person-avatar {
+                width: 50px;
+                height: 50px;
+                border-radius: 50%;
+                border: 2px solid #fff;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+              }
+
+              :global(.ant-tag) {
+                font-size: 10px;
+                padding: 1px 5px;
+                border-radius: 8px;
+              }
+
+              .tags-container {
+                padding-top: 0; /* 取消上边距 */
+                gap: 5px;
+                align-items: center;
+                
+                .honor-title-section {
+                  width: 16px; /* 调整为2个字符宽度 */
+                  writing-mode: vertical-rl; /* 竖排文字 */
+                  text-orientation: mixed;
+                  justify-content: center;
+                  
+                  .section-title {
+                      font-size: 10px;
+                      line-height: 1.2;
+                      letter-spacing: 0.5px;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      width: 100%;
+                      height: 100%;
+                    }
+                }
+                
+                .tags-section {
+                  gap: 2px;
+                  
+                  :global(.ant-tag) {
+                    font-size: 9px;
+                    padding: 1px 4px;
+                  }
+                }
+              }
+            }
+
+            .card-actions {
+              padding: 0 10px 8px;
+              button { font-size: 11px; height: 24px; padding: 0 10px; line-height: 24px; }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .police-person-list {
+    .content-container {
+      .person-list-panel {
+        .person-cards {
+          grid-template-columns: 1fr;
+          gap: 10px;
+          padding: 10px;
+
+          .person-card {
+            min-height: 140px;
+            max-height: 180px;
+
+            .card-content {
+              padding: 10px 8px 2px; /* padding-bottom设置为2px */
+
+              .person-info {
+                gap: 8px;
+                margin-bottom: 8px;
+              }
+
+              .person-details {
+                gap: 2px;
+              }
+
+              .person-name {
+                font-size: 14px;
+                gap: 3px;
+              }
+
+              .person-position,
+              .person-department {
+                font-size: 12px;
+              }
+
+              .person-basic-info,
+              .person-more-info {
+                font-size: 10px;
+              }
+
+              .person-avatar {
+                width: 45px;
+                height: 45px;
+                border-radius: 50%;
+                border: 2px solid #fff;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+              }
+
+              :global(.ant-tag) {
+                font-size: 9px;
+                padding: 1px 4px;
+                border-radius: 6px;
+              }
+
+              .tags-container {
+                padding-top: 0; /* 取消上边距 */
+                gap: 4px;
+                align-items: center;
+                
+                .honor-title-section {
+                  width: 14px; /* 调整为2个字符宽度 */
+                  writing-mode: vertical-rl; /* 竖排文字 */
+                  text-orientation: mixed;
+                  justify-content: center;
+                  
+                  .section-title {
+                      font-size: 9px;
+                      line-height: 1.2;
+                      letter-spacing: 0.5px;
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      width: 100%;
+                      height: 100%;
+                    }
+                }
+                
+                .tags-section {
+                  gap: 1px;
+                  
+                  :global(.ant-tag) {
+                    font-size: 8px;
+                    padding: 0 3px;
+                  }
+                }
+              }
+            }
+
+            .card-actions {
+              padding: 0 8px 6px;
+            }
+
+            button {
+              font-size: 11px;
+              height: 24px;
+              padding: 0 8px;
+              line-height: 24px;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* 优化滚动条样式 */
+:global(.ant-scroll-number-only-unit) {
+  background-color: #f5222d;
+}
+
+/* 加载动画 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.person-card {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* 风险等级颜色映射 */
+.risk-color {
+  .extremely-high {
+    color: #ff4d4f;
+    background-color: #fff2f0;
+    border-color: #ffccc7;
+  }
+
+  .high {
+    color: #fa8c16;
+    background-color: #fff7e6;
+    border-color: #ffd591;
+  }
+
+  .medium {
+    color: #faad14;
+    background-color: #fffbe6;
+    border-color: #ffe58f;
+  }
+
+  .low {
+    color: #52c41a;
+    background-color: #f6ffed;
+    border-color: #b7eb8f;
+  }
+
+  .none {
+    color: #1890ff;
+    background-color: #e6f7ff;
+    border-color: #91d5ff;
+  }
+}
+
+/* 详情弹窗样式 */
+.person-detail {
+  display: flex;
+  height: 100%;
+  background-color: #fff;
+}
+
+/* 左侧基本信息区域 */
+.person-detail__left {
+  width: 240px;
+  padding: 24px;
+  background-color: #fafafa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid #e8e8e8;
+}
+
+.person-detail__avatar {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 16px;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.person-detail__name {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  text-align: center;
+  color: #262626;
+}
+
+.person-detail__position {
+  font-size: 14px;
+  color: #1890ff;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.person-detail__department,
+.person-detail__unit {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.person-detail__info-group {
+  width: 100%;
+  margin-top: 20px;
+  padding: 16px;
+  background-color: #fff;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+}
+
+.person-detail__info-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.person-detail__info-item:last-child {
+  margin-bottom: 0;
+}
+
+.person-detail__info-label {
+  color: #999;
+}
+
+.person-detail__info-value {
+  color: #333;
+  font-weight: 500;
+}
+
+.person-detail__tags {
+  width: 100%;
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 右侧详情区域 */
+.person-detail__right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.person-detail__content {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+/* 详情区块样式 */
+.detail-section {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* 表单样式 */
+.detail-form {
+  width: 100%;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.form-row:last-child {
+  margin-bottom: 0;
+}
+
+.form-item {
+  flex: 0 0 calc(33.333% - 16px);
+  margin-right: 16px;
+  margin-bottom: 16px;
+}
+
+.form-item:nth-child(3n) {
+  margin-right: 0;
+}
+
+.form-item.full-width {
+  flex: 0 0 100%;
+  margin-right: 0;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  color: #999;
+  margin-bottom: 4px;
+}
+
+.form-value {
+  display: block;
+  font-size: 14px;
+  color: #333;
+  word-break: break-word;
+}
+
+/* 表格样式 */
+.detail-table {
+  width: 100%;
+}
+
+.detail-table th {
+  background-color: #fafafa;
+  font-weight: 500;
+  color: #666;
+  font-size: 13px;
+}
+
+.detail-table td {
+  color: #333;
+  font-size: 13px;
+}
+
+/* 无数据状态 */
+.no-data {
+  padding: 40px 0;
+  text-align: center;
+}
+
+/* 自定义滚动条样式 */
+.person-detail__content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.person-detail__content::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.person-detail__content::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 4px;
+}
+
+.person-detail__content::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
+
+/* 人物标签标签页样式 */
+.tags-section-detail {
+  padding: 24px;
+}
+
+.tags-container {
+  width: 100%;
+}
+
+.tags-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.tag-card {
+  background-color: #fafafa;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.tag-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.tag-content {
+  padding: 20px;
+  border-radius: 8px;
+  background-color: #fafafa;
+}
+
+.tag-display {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  display: inline-block;
+}
+
+.tag-description {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  margin-top: 8px;
+}
+
+/* 左右分栏布局样式 */
+.person-detail-container {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.detail-layout {
+  display: flex;
+  height: 100%;
+  background-color: #fff;
+}
+
+/* 左侧基本情况信息 */
+.detail-left {
+  width: 320px;
+  background-color: #fafafa;
+  border-right: 1px solid #e8e8e8;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.detail-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.avatar-section {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.detail-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #f0f0f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.info-section {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.detail-name {
+  font-size: 20px;
+  font-weight: 600;
+  color: #262626;
+  margin-bottom: 12px;
+}
+
+.detail-rank {
+  font-size: 14px;
+  font-weight: normal;
+  color: #8c8c8c;
+  margin-left: 8px;
+}
+
+.detail-type-tag,
+.risk-level-tag {
+  margin: 0 4px 4px 0;
+}
+
+.basic-info-section {
+  margin-bottom: 24px;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.info-item:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  font-size: 13px;
+  color: #8c8c8c;
+  font-weight: 500;
+}
+
+.info-value {
+  font-size: 13px;
+  color: #262626;
+  font-weight: 400;
+  text-align: right;
+}
+
+
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #262626;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.detail-tags :global(.ant-tag) {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+/* 右侧多标签页内容 */
+.detail-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.detail-right :global(.ant-tabs) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.detail-right :global(.ant-tabs-content) {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.detail-right :global(.ant-tabs-tab) {
+  font-size: 14px;
+  padding: 10px 16px;
+}
+
+.detail-right :global(.ant-tabs-tab-active) {
+  color: #1890ff;
+  font-weight: 500;
+}
+
+.attribute-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.attribute-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.attribute-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.attribute-label {
+  font-size: 13px;
+  color: #8c8c8c;
+  font-weight: 500;
+}
+
+.attribute-value {
+  font-size: 14px;
+  color: #262626;
+  font-weight: 400;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.data-table {
+  width: 100%;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.data-table :global(.ant-table-thead > tr > th) {
+  background-color: #fafafa;
+  font-weight: 500;
+  color: #666;
+  font-size: 13px;
+  border-bottom: 1px solid #e8e8e8;
+  padding: 12px 16px;
+}
+
+.data-table :global(.ant-table-tbody > tr > td) {
+  color: #333;
+  font-size: 13px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.data-table :global(.ant-table-tbody > tr:hover > td) {
+  background-color: #fafafa;
+}
+
+.no-data-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400px;
+}
+
+.portrait-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.portrait-item {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #f0f0f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.portrait-image {
+  width: 100%;
+  height: 250px;
+  object-fit: cover;
+}
+
+/* 响应式调整 */
+@media (max-width: 1200px) {
+  .detail-left {
+    width: 280px;
+  }
+  
+  .attribute-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .detail-layout {
+    flex-direction: column;
+  }
+  
+  .detail-left {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 16px;
+  }
+  
+  .detail-right :global(.ant-tabs-content) {
+    padding: 16px;
+  }
+  
+  .portrait-gallery {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    padding: 16px;
+  }
+  
+  .portrait-image {
+    height: 180px;
+  }
+}
+
+/* 优化滚动条样式 */
+.detail-left::-webkit-scrollbar,
+.detail-right :global(.ant-tabs-content)::-webkit-scrollbar {
+  width: 6px;
+}
+
+.detail-left::-webkit-scrollbar-track,
+.detail-right :global(.ant-tabs-content)::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.detail-left::-webkit-scrollbar-thumb,
+.detail-right :global(.ant-tabs-content)::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+
+.detail-left::-webkit-scrollbar-thumb:hover,
+.detail-right :global(.ant-tabs-content)::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}

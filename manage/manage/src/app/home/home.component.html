@@ -1,0 +1,60 @@
+<nz-layout class="app-layout">
+  <!-- 头部导航 -->
+  <nz-header class="app-header">
+    <div class="app-header-left">
+      <button nz-button nzType="text" class="collapse-btn" (click)="toggleCollapse()">
+        <i nz-icon [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"></i>
+      </button>
+      <h1 class="app-title">管理系统</h1>
+    </div>
+    <div class="app-header-right">
+      <span class="username">欢迎，{{ username }}</span>
+      <button nz-button nzType="text" (click)="handleLogout()">
+        <i nz-icon nzType="logout"></i>
+        <span>退出登录</span>
+      </button>
+    </div>
+  </nz-header>
+
+  <nz-layout>
+    <!-- 左侧导航栏 -->
+    <nz-sider
+      [nzWidth]="200"
+      [nzCollapsible]="true"
+      [(nzCollapsed)]="isCollapsed"
+      [nzTrigger]="null"
+      nzTheme="dark"
+      class="app-sider"
+    >
+      <ul nz-menu nzMode="inline" class="app-menu">
+          <li nz-menu-item routerLink="profile">
+            <i nz-icon nzType="user"></i>
+            <span>个人档案</span>
+          </li>
+          <li nz-menu-item routerLink="alert-center">
+            <i nz-icon nzType="exclamation-circle"></i>
+            <span>预警中心</span>
+          </li>
+          <li nz-menu-item routerLink="model-list">
+            <i nz-icon nzType="database"></i>
+            <span>模型列表</span>
+          </li>
+          <li nz-menu-item routerLink="user-management">
+            <i nz-icon nzType="team"></i>
+            <span>用户管理</span>
+          </li>
+          <li nz-menu-item routerLink="tag-management">
+            <i nz-icon nzType="tags"></i>
+            <span>标签管理</span>
+          </li>
+      </ul>
+    </nz-sider>
+
+    <!-- 右侧内容区域 -->
+    <nz-content class="app-content">
+      <div class="content-wrapper">
+        <router-outlet></router-outlet>
+      </div>
+    </nz-content>
+  </nz-layout>
+</nz-layout>

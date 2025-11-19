@@ -1,0 +1,292 @@
+<nz-tabset>
+    <!-- 预警中心标签页 -->
+    <nz-tab nzTitle="预警中心" nzKey="alert-center">
+      <div class="alert-filters">
+        <div class="filter-item">
+          <label class="filter-label">预警级别：</label>
+          <nz-select
+            [(ngModel)]="levelFilter"
+            mode="multiple"
+            placeholder="选择预警级别"
+            class="filter-select"
+            (ngModelChange)="loadAlerts()"
+          >
+            <nz-option *ngFor="let level of riskLevels" [nzValue]="level.code" [nzLabel]="level.name"></nz-option>
+          </nz-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">预警状态：</label>
+          <nz-select
+            [(ngModel)]="statusFilter"
+            mode="multiple"
+            placeholder="选择预警状态"
+            class="filter-select"
+            (ngModelChange)="loadAlerts()"
+            [nzMaxTagCount]="1"
+          >
+            <nz-option *ngFor="let status of riskStatuses" [nzValue]="status.code" [nzLabel]="status.name"></nz-option>
+          </nz-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">时间范围：</label>
+          <nz-range-picker
+            [(ngModel)]="dateRange"
+            nzFormat="yyyy-MM-dd HH:mm"
+            class="filter-datepicker"
+            (ngModelChange)="loadAlerts()"
+          ></nz-range-picker>
+        </div>
+        <div class="filter-actions">
+          <button nz-button nzType="default" (click)="resetFilters()">
+            重置
+          </button>
+          <button nz-button nzType="primary" (click)="loadAlerts()">
+            查询
+          </button>
+        </div>
+      </div>
+
+      <nz-table
+        #alertTable
+        [nzData]="currentPageAlerts"
+        [nzFrontPagination]="false"
+        [nzLoading]="loading"
+        [nzShowSizeChanger]="false"
+        [nzShowQuickJumper]="true"
+        [nzTotal]="totalCount"
+        [nzPageIndex]="currentPage"
+        [nzPageSize]="pageSize"
+        (nzPageIndexChange)="pageIndexChange($event)"
+        class="alert-table"
+      >
+        <thead>
+          <tr>
+            <th nzWidth="60">序号</th>
+            <th nzWidth="180">预警标题</th>
+            <th nzWidth="120">人员姓名</th>
+            <th nzWidth="120">所属部门</th>
+            <th nzWidth="120">所属单位</th>
+            <th nzWidth="100">预警级别</th>
+            <th nzWidth="100">预警状态</th>
+            <th nzWidth="160">预警时间</th>
+            <th nzWidth="120">预警来源</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let alert of alertTable.data; index as i" (click)="handleAlert(alert.id)" style="cursor: pointer; user-select: none;" class="alert-row">
+            <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+            <td class="alert-title" [title]="alert.title">{{ alert.title }}</td>
+            <td>{{ alert.personName }}</td>
+            <td>{{ alert.department }}</td>
+            <td>{{ alert.unit }}</td>
+            <td>
+              <nz-tag [nzColor]="getLevelInfo(alert.level).color">
+                {{ getLevelInfo(alert.level).name }}
+              </nz-tag>
+            </td>
+            <td>
+              <nz-tag [nzColor]="getStatusInfo(alert.status).color">
+                {{ getStatusInfo(alert.status).name }}
+              </nz-tag>
+            </td>
+            <td>{{ formatTime(alert.time) }}</td>
+            <td>{{ alert.source }}</td>
+          </tr>
+        </tbody>
+      </nz-table>
+
+      <div *ngIf="!loading && alerts.length === 0" class="no-data">
+        <nz-empty nzDescription="暂无预警信息"></nz-empty>
+      </div>
+    </nz-tab>
+
+    <!-- 历史预警查询标签页 -->
+    <nz-tab nzTitle="历史预警查询" nzKey="history">
+      <div class="alert-filters">
+        <div class="filter-item">
+          <label class="filter-label">预警级别：</label>
+          <nz-select
+            [(ngModel)]="historyLevelFilter"
+            mode="multiple"
+            placeholder="选择预警级别"
+            class="filter-select"
+            (ngModelChange)="loadHistoryAlerts()"
+          >
+            <nz-option *ngFor="let level of riskLevels" [nzValue]="level.code" [nzLabel]="level.name"></nz-option>
+          </nz-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">预警状态：</label>
+          <nz-select
+            [(ngModel)]="historyStatusFilter"
+            mode="multiple"
+            placeholder="选择预警状态"
+            class="filter-select"
+            (ngModelChange)="loadHistoryAlerts()"
+            [nzMaxTagCount]="1"
+          >
+            <nz-option *ngFor="let status of riskStatuses" [nzValue]="status.code" [nzLabel]="status.name"></nz-option>
+          </nz-select>
+        </div>
+        <div class="filter-item">
+          <label class="filter-label">时间范围：</label>
+          <nz-range-picker
+            [(ngModel)]="historyDateRange"
+            nzFormat="yyyy-MM-dd HH:mm"
+            class="filter-datepicker"
+            (ngModelChange)="loadHistoryAlerts()"
+          ></nz-range-picker>
+        </div>
+        <div class="filter-actions">
+          <button nz-button nzType="default" (click)="resetHistoryFilters()">
+            重置
+          </button>
+          <button nz-button nzType="primary" (click)="loadHistoryAlerts()">
+            查询
+          </button>
+        </div>
+      </div>
+
+      <nz-table
+        #historyTable
+        [nzData]="currentPageHistoryAlerts"
+        [nzFrontPagination]="false"
+        [nzLoading]="loading"
+        [nzShowSizeChanger]="false"
+        [nzShowQuickJumper]="true"
+        [nzTotal]="historyTotalCount"
+        [nzPageIndex]="historyCurrentPage"
+        [nzPageSize]="pageSize"
+        (nzPageIndexChange)="historyPageIndexChange($event)"
+        class="alert-table"
+      >
+        <thead>
+          <tr>
+            <th nzWidth="60">序号</th>
+            <th nzWidth="180">预警标题</th>
+            <th nzWidth="120">人员姓名</th>
+            <th nzWidth="120">所属部门</th>
+            <th nzWidth="120">所属单位</th>
+            <th nzWidth="100">预警级别</th>
+            <th nzWidth="100">预警状态</th>
+            <th nzWidth="160">预警时间</th>
+            <th nzWidth="120">预警来源</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let alert of historyTable.data; index as i" (click)="handleAlert(alert.id)" style="cursor: pointer; user-select: none;" class="alert-row">
+            <td>{{ (historyCurrentPage - 1) * pageSize + i + 1 }}</td>
+            <td class="alert-title" [title]="alert.title">{{ alert.title }}</td>
+            <td>{{ alert.personName }}</td>
+            <td>{{ alert.department }}</td>
+            <td>{{ alert.unit }}</td>
+            <td>
+              <nz-tag [nzColor]="getLevelInfo(alert.level).color">
+                {{ getLevelInfo(alert.level).name }}
+              </nz-tag>
+            </td>
+            <td>
+              <nz-tag [nzColor]="getStatusInfo(alert.status).color">
+                {{ getStatusInfo(alert.status).name }}
+              </nz-tag>
+            </td>
+            <td>{{ formatTime(alert.time) }}</td>
+            <td>{{ alert.source }}</td>
+          </tr>
+        </tbody>
+      </nz-table>
+
+      <div *ngIf="!loading && historyAlerts.length === 0" class="no-data">
+        <nz-empty nzDescription="暂无历史预警信息"></nz-empty>
+      </div>
+    </nz-tab>
+
+    <!-- 统计分析标签页 -->
+    <nz-tab nzTitle="统计分析" nzKey="statistics">
+      <div *ngIf="loading" class="loading-container">
+        <nz-empty nzDescription="正在加载统计数据..."></nz-empty>
+      </div>
+      
+      <div *ngIf="!loading">
+        <!-- 概览统计 -->
+        <nz-row [nzGutter]="[16, 16]">
+          <nz-col [nzSpan]="6">
+            <nz-card>
+              <nz-statistic [nzTitle]="'预警总数'" [nzValue]="statistics.total"></nz-statistic>
+            </nz-card>
+          </nz-col>
+          <nz-col [nzSpan]="6">
+            <nz-card>
+              <nz-statistic [nzTitle]="'待分配/待签收'" [nzValue]="statistics.unhandled" [nzValueStyle]="{color: 'red'}"></nz-statistic>
+            </nz-card>
+          </nz-col>
+          <nz-col [nzSpan]="6">
+            <nz-card>
+              <nz-statistic [nzTitle]="'处置中/待审核'" [nzValue]="statistics.processing" [nzValueStyle]="{color: 'orange'}"></nz-statistic>
+            </nz-card>
+          </nz-col>
+          <nz-col [nzSpan]="6">
+            <nz-card>
+              <nz-statistic [nzTitle]="'已完成'" [nzValue]="statistics.resolved" [nzValueStyle]="{color: 'green'}"></nz-statistic>
+            </nz-card>
+          </nz-col>
+        </nz-row>
+
+        <!-- 级别统计 -->
+        <nz-card nzTitle="预警级别分布" class="mt-4">
+          <nz-row [nzGutter]="[16, 16]">
+            <nz-col [nzSpan]="6">
+              <nz-progress [nzStrokeColor]="'red'" [nzPercent]="getPercentage(statistics.urgent, statistics.total)" [nzStatus]="'active'" [nzShowInfo]="true">
+                <span nz-progress-title>紧急 ({{ statistics.urgent || 0 }})</span>
+              </nz-progress>
+            </nz-col>
+            <nz-col [nzSpan]="6">
+              <nz-progress [nzStrokeColor]="'orange'" [nzPercent]="getPercentage(statistics.high, statistics.total)" [nzStatus]="'active'" [nzShowInfo]="true">
+                <span nz-progress-title>高风险 ({{ statistics.high || 0 }})</span>
+              </nz-progress>
+            </nz-col>
+            <nz-col [nzSpan]="6">
+              <nz-progress [nzStrokeColor]="'blue'" [nzPercent]="getPercentage(statistics.normal, statistics.total)" [nzStatus]="'active'" [nzShowInfo]="true">
+                <span nz-progress-title>普通风险 ({{ statistics.normal || 0 }})</span>
+              </nz-progress>
+            </nz-col>
+            <nz-col [nzSpan]="6">
+              <nz-progress [nzStrokeColor]="'green'" [nzPercent]="getPercentage(statistics.low, statistics.total)" [nzStatus]="'active'" [nzShowInfo]="true">
+                <span nz-progress-title>低风险 ({{ statistics.low || 0 }})</span>
+              </nz-progress>
+            </nz-col>
+          </nz-row>
+        </nz-card>
+
+        <!-- 部门分布 -->
+        <nz-card nzTitle="部门预警分布" class="mt-4">
+          <div class="department-stats">
+            <div *ngFor="let dept of statistics.byDepartment" class="department-item">
+              <span class="department-name">{{ dept.name }}:</span>
+              <nz-progress [nzPercent]="getPercentage(dept.value, statistics.total)" [nzShowInfo]="true">
+                <span nz-progress-title>{{ dept.value }} 条</span>
+              </nz-progress>
+            </div>
+          </div>
+        </nz-card>
+
+        <!-- 来源分布 -->
+        <nz-card nzTitle="预警来源分布" class="mt-4">
+          <div class="source-stats">
+            <div *ngFor="let source of statistics.bySource" class="source-item">
+              <span class="source-name">{{ source.name }}:</span>
+              <nz-progress [nzPercent]="getPercentage(source.value, statistics.total)" [nzShowInfo]="true">
+                <span nz-progress-title>{{ source.value }} 条</span>
+              </nz-progress>
+            </div>
+          </div>
+        </nz-card>
+
+        <div class="stats-footer">
+          <button nz-button nzType="primary" (click)="loadStatistics()">
+            刷新统计
+          </button>
+        </div>
+      </div>
+    </nz-tab>
+  </nz-tabset>

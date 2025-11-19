@@ -1,0 +1,106 @@
+<div class="user-management-container">
+  <div class="header">
+    <h2>用户管理</h2>
+    <button nz-button nzType="primary" (click)="showCreateModal()" class="create-btn">
+      <i nz-icon nzType="plus"></i> 新增用户
+    </button>
+  </div>
+  
+  <!-- 用户列表表格 -->
+  <nz-table 
+    #basicTable 
+    [nzData]="users" 
+    [nzLoading]="isLoading"
+    nzBordered
+    nzSize="middle"
+  >
+    <thead>
+      <tr>
+        <th nzWidth="80">序号</th>
+        <th nzWidth="120">用户名</th>
+        <th nzWidth="150">姓名</th>
+        <th nzWidth="100">角色</th>
+        <th nzWidth="120">部门</th>
+        <th nzWidth="100">状态</th>
+        <th nzWidth="150">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let user of users; let i = index">
+        <td>{{ i + 1 }}</td>
+        <td>{{ user.username }}</td>
+        <td>{{ user.full_name || '-' }}</td>
+        <td>{{ user.role || '-' }}</td>
+        <td>{{ user.department || '-' }}</td>
+        <td>
+          <nz-tag [nzColor]="user.status === 'active' ? 'green' : 'red'">
+            {{ user.status === 'active' ? '启用' : '禁用' }}
+          </nz-tag>
+        </td>
+        <td>
+          <button nz-button nzType="link" (click)="showEditModal(user)">
+            编辑
+          </button>
+          <button nz-button nzType="link" nzDanger (click)="showDeleteConfirm(user)">
+            删除
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </nz-table>
+  
+  <!-- 新增/编辑用户弹窗 -->
+  <nz-modal 
+    [(nzVisible)]="isModalVisible" 
+    [nzTitle]="modalTitle"
+    (nzOnCancel)="handleCancel()"
+    [nzFooter]="modalFooter"
+  >
+    <ng-template #modalFooter>
+      <button nz-button nzType="default" (click)="handleCancel()">取消</button>
+      <button nz-button nzType="primary" (click)="handleSubmit()" [disabled]="userForm.invalid">确定</button>
+    </ng-template>
+    <form nz-form [formGroup]="userForm" *nzModalContent>
+      <nz-form-item>
+        <nz-form-label [nzSpan]="6" nzRequired>用户名</nz-form-label>
+        <nz-form-control [nzSpan]="18" nzErrorTip="请输入用户名">
+          <input nz-input formControlName="username" [disabled]="isEditing" placeholder="请输入用户名" />
+        </nz-form-control>
+      </nz-form-item>
+      
+      <nz-form-item *ngIf="!isEditing">
+        <nz-form-label [nzSpan]="6" nzRequired>密码</nz-form-label>
+        <nz-form-control [nzSpan]="18" nzErrorTip="密码需至少8位，并包含字母和数字">
+          <input nz-input type="password" formControlName="password" placeholder="请输入密码" />
+        </nz-form-control>
+      </nz-form-item>
+      
+      <nz-form-item>
+        <nz-form-label [nzSpan]="6" nzRequired>角色</nz-form-label>
+        <nz-form-control [nzSpan]="18">
+          <nz-select formControlName="role" placeholder="请选择角色">
+            <nz-option nzValue="SA" nzLabel="系统管理员"></nz-option>
+            <nz-option nzValue="IA" nzLabel="风险处理者"></nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+      
+      <nz-form-item>
+        <nz-form-label [nzSpan]="6" nzRequired>状态</nz-form-label>
+        <nz-form-control [nzSpan]="18">
+          <nz-select formControlName="status" placeholder="请选择状态">
+            <nz-option nzValue="active" nzLabel="启用"></nz-option>
+            <nz-option nzValue="inactive" nzLabel="禁用"></nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+      
+      <nz-form-item>
+        <nz-form-label [nzSpan]="6">关联民警ID</nz-form-label>
+        <nz-form-control [nzSpan]="18" nzErrorTip="请输入有效的民警ID">
+          <input nz-input type="number" formControlName="police_id" placeholder="请输入民警ID" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  </nz-modal>
+</div>

@@ -1,0 +1,627 @@
+<div class="police-person-list">
+  <!-- 标题行 -->
+  <div class="header-tabs">
+    <nz-tabset [nzSelectedIndex]="0">
+      <nz-tab nzTitle="公安单位"></nz-tab>
+      <nz-tab nzTitle="警种部门"></nz-tab>
+      <nz-tab nzTitle="正式民警"></nz-tab>
+      <nz-tab nzTitle="辅警"></nz-tab>
+    </nz-tabset>
+  </div>
+
+  <!-- 主内容区域 -->
+  <div class="content-container">
+    <!-- 左侧筛选条件 -->
+    <div class="filter-panel">
+      <h3 class="filter-title">警务人员检索条件</h3>
+      
+      <div class="filter-section">
+        <h4 class="section-title">公安人员基本信息</h4>
+        
+        <div class="filter-item">
+          <label class="filter-label">二级单位</label>
+          <nz-select
+            [(ngModel)]="selectedSecondaryUnit"
+            class="filter-select"
+            [nzOptions]="secondaryUnits"
+            (ngModelChange)="onSecondaryUnitChange($event)"
+          ></nz-select>
+        </div>
+        
+        <div class="filter-item">
+          <label class="filter-label">三级单位</label>
+          <nz-select
+            [(ngModel)]="selectedTertiaryUnit"
+            class="filter-select"
+            [nzOptions]="tertiaryUnits"
+          ></nz-select>
+        </div>
+        
+        <div class="filter-item">
+          <label class="filter-label">输入姓名</label>
+          <input
+            nz-input
+            [(ngModel)]="searchName"
+            class="filter-input"
+            placeholder="请输入姓名"
+          />
+        </div>
+        
+        <div class="filter-item">
+          <label class="filter-label">输入警号</label>
+          <input
+            nz-input
+            [(ngModel)]="searchPoliceId"
+            class="filter-input"
+            placeholder="请输入警号"
+          />
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <h4 class="section-title">警务人员类型</h4>
+        <div class="checkbox-group">
+          <input 
+            type="checkbox" 
+            id="official" 
+            [checked]="isOfficialSelected" 
+            (change)="onCheckboxChange('正式警', $event)"
+            style="margin-right: 8px;"
+          />
+          <label for="official">正式警</label
+          >
+          <br style="margin-bottom: 8px;" />
+          <input 
+            type="checkbox" 
+            id="auxiliary" 
+            [checked]="isAuxiliarySelected" 
+            (change)="onCheckboxChange('辅警', $event)"
+            style="margin-right: 8px;"
+          />
+          <label for="auxiliary">辅警</label
+          >
+        </div>
+      </div>
+
+
+
+
+
+      <div class="filter-actions">
+        <button nz-button nzType="primary" (click)="searchAndFilter()">搜索</button>
+        <button nz-button nzType="default" (click)="resetFilters()">重置</button>
+      </div>
+    </div>
+
+    <!-- 右侧人员列表 -->
+    <div class="person-list-panel">
+      <div class="list-header">
+        <h3>公安单位人员列表</h3>
+        <div class="list-summary">共 {{ filteredPersons.length }} 条警务人员记录</div>
+      </div>
+
+      <!-- 错误提示 -->
+      <div *ngIf="hasError" class="error-message">
+        <i class="icon-error"></i> {{ errorMessage }}
+      </div>
+
+      <!-- 加载状态 -->
+      <div *ngIf="loading" class="loading-container">
+        <nz-spin nzSize="large"></nz-spin>
+        <div class="loading-text">加载中...</div>
+      </div>
+
+      <div class="person-cards" *ngIf="!loading && !hasError">
+        <div *ngFor="let person of filteredPersons" class="person-card optimized-layout" (click)="viewDetails(person)" style="cursor: pointer;">
+          <div class="card-content">
+            <!-- 人员基本信息 -->
+            <div class="person-info balanced-layout">
+              <img [src]="'/assets/outline/downloaded-image.png'" alt="{{ person.name }}" class="person-avatar">
+              <div class="person-details">
+                <div class="person-name">
+                  {{ person.name }}
+                  <span class="person-rank">{{ person.rank }}</span>
+                </div>
+                <div class="person-department">{{ getDepartmentHierarchy(person) }}</div>
+                <div class="person-basic-info compact-layout">
+                  <span>{{ person.policeId }}</span>
+                  <span>{{ person.gender }} | {{ person.age }}岁</span>
+                </div>
+              </div>
+              <!-- 状态标签（右上角） -->
+              <nz-tag class="personnel-type-tag" [nzColor]="getPersonnelTypeText(person.personnelType) === '民警' ? 'blue' : 'purple'">{{ getPersonnelTypeText(person.personnelType) }}</nz-tag>
+            </div>
+            
+            <!-- 标签区域 - 左右分栏布局 -->
+            <div class="tags-container">
+              <!-- 左侧荣誉标题区域 -->
+              <div class="honor-title-section">
+                <div class="section-title">荣誉</div>
+              </div>
+              
+              <!-- 右侧标签区域 -->
+              <div class="tags-section">
+                <!-- 特殊标签 - 只显示表彰奖励类标签 -->
+                <nz-tag
+                  *ngFor="let tag of getRewardTags(person.tags)"
+                  [nzColor]="getTagColor(typeof tag === 'string' ? tag : tag.name)"
+                >
+                  {{ typeof tag === 'string' ? tag : tag.name }}
+                </nz-tag>
+                <!-- 无表彰奖励标签时显示美观的空状态 -->
+                <div *ngIf="getRewardTags(person.tags).length === 0" class="empty-honor-state">
+                  <div class="empty-icon">
+                    <i nz-icon nzType="star" nzTheme="outline"></i>
+                  </div>
+                  <span class="empty-text">暂无荣誉标签</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 操作按钮 -->
+          <div class="card-actions">
+            <button nz-button nzType="link" (click)="$event.stopPropagation(); viewDetails(person)">查看详情</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分页组件 -->
+      <div class="pagination-container" *ngIf="!loading && !hasError && filteredPersons.length > 0">
+        <nz-pagination
+          [nzTotal]="totalCount"
+          [nzPageSize]="pageSize"
+          [nzPageIndex]="currentPage"
+          [nzShowSizeChanger]="true"
+          [nzShowQuickJumper]="true"
+          (nzPageIndexChange)="pageIndexChange($event)"
+          (nzPageSizeChange)="pageSizeChange($event)"
+        ></nz-pagination>
+        <!-- 调试信息 -->
+        <div style="margin-top: 10px; font-size: 12px; color: #666; text-align: center;">
+          调试信息: 总记录数={{totalCount}}, 当前页={{currentPage}}, 每页大小={{pageSize}}
+        </div>
+      </div>
+
+      <!-- 无数据提示 -->
+      <div *ngIf="!loading && !hasError && filteredPersons.length === 0" class="no-data">
+        <nz-empty nzDescription="暂无匹配的民辅警信息" [nzNotFoundImage]="nzEmptyImage">
+          <div class="no-data-hint">请尝试调整筛选条件后重新查询</div>
+        </nz-empty>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 人员详情弹窗模板 -->
+  <ng-template #personDetailTemplate>
+    <div *ngIf="currentPerson" class="person-detail-container">
+      <!-- 左右分栏布局 -->
+      <div class="detail-layout">
+        <!-- 左侧基本情况信息 -->
+        <div class="detail-left">
+          <div class="detail-card">
+            <div class="avatar-section">
+              <img [src]="'/assets/outline/downloaded-image.png'" alt="{{ currentPerson.name }}" class="detail-avatar">
+            </div>
+            
+            <div class="info-section">
+              <h2 class="detail-name">
+                {{ currentPerson.name }}
+                <span class="detail-rank">{{ currentPerson.rank || '暂无职级' }}</span>
+              </h2>
+              
+              <nz-tag [nzColor]="getPersonnelTypeText(currentPerson.personnelType) === '民警' ? 'blue' : 'purple'" class="detail-type-tag">
+                {{ getPersonnelTypeText(currentPerson.personnelType) }}
+              </nz-tag>
+            </div>
+            
+            <div class="basic-info-section">
+              <div class="info-item">
+                <span class="info-label">警号：</span>
+                <span class="info-value">{{ currentPerson.police_no || currentPerson.policeId || '暂无' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">性别：</span>
+                <span class="info-value">{{ currentPerson.gender }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">年龄：</span>
+                <span class="info-value">{{ currentPerson.age || '暂无' }}岁</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">部门：</span>
+                <span class="info-value">{{ getDepartmentHierarchy(currentPerson) || '暂无' }}</span>
+              </div>
+            </div>
+            
+            <div class="tags-section">
+              <div class="section-title">关键词标签</div>
+              <div class="detail-tags">
+                <nz-tag *ngFor="let tag of getAllTags(currentPerson.tags)" [nzColor]="getTagColor(typeof tag === 'string' ? tag : tag.name)">
+                  {{ typeof tag === 'string' ? tag : tag.name }}
+                </nz-tag>
+                <div *ngIf="getAllTags(currentPerson.tags).length === 0" class="no-data-hint" style="color: #999; font-size: 12px;">暂无标签</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 右侧多标签页内容 -->
+        <div class="detail-right">
+          <nz-tabset [nzType]="'card'" [nzSize]="'large'" [nzSelectedIndex]="0">
+            <!-- 人物标签 -->
+            <nz-tab nzTitle="人物标签">
+              <div class="tags-section-detail">
+                <div *ngIf="getAllTags(currentPerson.tags).length === 0" class="no-data-section">
+                  <nz-empty nzDescription="暂无人物标签信息"></nz-empty>
+                </div>
+                <div *ngIf="getAllTags(currentPerson.tags).length > 0" class="tags-container">
+                  <div class="tags-grid">
+                    <div *ngFor="let tag of getAllTags(currentPerson.tags)" class="tag-card">
+                      <div class="tag-content" [style.backgroundColor]="getTagColor(typeof tag === 'string' ? tag : tag.name) + '20'">
+                        <nz-tag [nzColor]="getTagColor(typeof tag === 'string' ? tag : tag.name)" class="tag-display">
+                          {{ typeof tag === 'string' ? tag : tag.name }}
+                        </nz-tag>
+                        <div class="tag-description">
+                          {{ getTagDescription(typeof tag === 'string' ? tag : tag.name) }}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </nz-tab>
+            
+            <!-- 自然属性 -->
+            <nz-tab nzTitle="自然属性" *ngIf="currentPerson.naturalAttributes">
+              <div class="attribute-section">
+                <div class="attribute-grid">
+                  <div class="attribute-item">
+                    <span class="attribute-label">出生日期：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.birthDate || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">身高：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.height || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">体重：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.weight || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">血型：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.bloodType || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">健康状况：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.healthCondition || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">婚姻状况：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.marriageStatus || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">政治面貌：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.politicalStatus || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">国籍：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.nationality || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">民族：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.ethnicity || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">籍贯：</span>
+                    <span class="attribute-value">{{ currentPerson.naturalAttributes.nativePlace || '暂无' }}</span>
+                  </div>
+                </div>
+              </div>
+            </nz-tab>
+            
+            <!-- 社会属性 -->
+            <nz-tab nzTitle="社会属性" *ngIf="currentPerson.socialAttributes">
+              <div class="attribute-section">
+                <div class="attribute-grid">
+                  <div class="attribute-item">
+                    <span class="attribute-label">户籍类型：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.householdType || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">户籍地址：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.householdAddress || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">现住址：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.currentAddress || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">联系电话：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.contactPhone || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">紧急联系人：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.emergencyContact || '暂无' }}（{{ currentPerson.socialAttributes.emergencyPhone || '暂无' }}）</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">电子邮箱：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.email || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">爱好：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.hobbies.join('、') || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">特长：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.specialties.join('、') || '暂无' }}</span>
+                  </div>
+                  <div class="attribute-item">
+                    <span class="attribute-label">语言能力：</span>
+                    <span class="attribute-value">{{ currentPerson.socialAttributes.languages.join('、') || '暂无' }}</span>
+                  </div>
+                </div>
+              </div>
+            </nz-tab>
+            
+            <!-- 工作履历 -->
+            <nz-tab nzTitle="工作履历" *ngIf="currentPerson.workExperiences">
+              <nz-table [nzData]="currentPerson.workExperiences" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>起始日期</th>
+                    <th>结束日期</th>
+                    <th>部门</th>
+                    <th>职务</th>
+                    <th>工作内容</th>
+                    <th>工作成就</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let exp of currentPerson.workExperiences">
+                    <td>{{ exp.startDate || '暂无' }}</td>
+                    <td>{{ exp.endDate || '暂无' }}</td>
+                    <td>{{ exp.department || '暂无' }}</td>
+                    <td>{{ exp.position || '暂无' }}</td>
+                    <td>{{ exp.description || '暂无' }}</td>
+                    <td>
+                      <div *ngFor="let achievement of exp.achievements || []" class="achievement-item">{{ achievement }}</div>
+                      <div *ngIf="!exp.achievements || exp.achievements.length === 0">暂无</div>
+                    </td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+            
+            <!-- 社会关系 -->
+            <nz-tab nzTitle="社会关系">
+              <nz-table [nzData]="currentPerson.socialRelationships || []" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>姓名</th>
+                    <th>关系</th>
+                    <th>年龄</th>
+                    <th>职业</th>
+                    <th>工作单位</th>
+                    <th>联系电话</th>
+                    <th>备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let relation of currentPerson.socialRelationships || []">
+                    <td>{{ relation.name }}</td>
+                    <td>{{ relation.relationship }}</td>
+                    <td>{{ relation.age }}</td>
+                    <td>{{ relation.occupation }}</td>
+                    <td>{{ relation.workplace }}</td>
+                    <td>{{ relation.contactPhone }}</td>
+                    <td>{{ relation.remarks }}</td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+            
+            <!-- 证件信息 -->
+            <nz-tab nzTitle="证件信息">
+              <nz-table [nzData]="currentPerson.documentInfos || []" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>证件类型</th>
+                    <th>证件号码</th>
+                    <th>签发日期</th>
+                    <th>到期日期</th>
+                    <th>签发机关</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let doc of currentPerson.documentInfos || []">
+                    <td>{{ doc.documentType }}</td>
+                    <td>{{ doc.documentNumber }}</td>
+                    <td>{{ doc.issueDate }}</td>
+                    <td>{{ doc.expiryDate }}</td>
+                    <td>{{ doc.issuingAuthority }}</td>
+                    <td><nz-tag [nzColor]="doc.status === '有效' ? 'green' : 'orange'">{{ doc.status }}</nz-tag></td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+            
+            <!-- 风险预警 -->
+            <nz-tab nzTitle="风险预警">
+              <div *ngIf="!currentPerson.riskWarnings || currentPerson.riskWarnings.length === 0" class="no-data-section">
+                <nz-empty nzDescription="暂无风险预警信息"></nz-empty>
+              </div>
+              <nz-table *ngIf="currentPerson.riskWarnings && currentPerson.riskWarnings.length > 0" [nzData]="currentPerson.riskWarnings" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>风险等级</th>
+                    <th>风险类型</th>
+                    <th>来源</th>
+                    <th>描述</th>
+                    <th>预警日期</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let warning of currentPerson.riskWarnings">
+                    <td><nz-tag [nzColor]="warning.level === '极高风险' ? 'red' : warning.level === '高风险' ? 'orange' : warning.level === '中风险' ? 'yellow' : warning.level === '低风险' ? 'green' : 'blue'">{{ warning.level }}</nz-tag></td>
+                    <td>{{ warning.type }}</td>
+                    <td>{{ warning.source }}</td>
+                    <td>{{ warning.description }}</td>
+                    <td>{{ warning.warningDate }}</td>
+                    <td><nz-tag [nzColor]="warning.status === '已处理' ? 'green' : 'blue'">{{ warning.status }}</nz-tag></td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+            
+            <!-- 涉警投诉 -->
+            <nz-tab nzTitle="涉警投诉">
+              <div *ngIf="!currentPerson.policeComplaints || currentPerson.policeComplaints.length === 0" class="no-data-section">
+                <nz-empty nzDescription="暂无涉警投诉记录"></nz-empty>
+              </div>
+              <nz-table *ngIf="currentPerson.policeComplaints && currentPerson.policeComplaints.length > 0" [nzData]="currentPerson.policeComplaints" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>案件编号</th>
+                    <th>投诉日期</th>
+                    <th>投诉类型</th>
+                    <th>投诉内容</th>
+                    <th>处理状态</th>
+                    <th>处理结果</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let complaint of currentPerson.policeComplaints">
+                    <td>{{ complaint.caseNumber }}</td>
+                    <td>{{ complaint.complaintDate }}</td>
+                    <td>{{ complaint.complaintType }}</td>
+                    <td>{{ complaint.description }}</td>
+                    <td><nz-tag [nzColor]="complaint.status === '已处理' ? 'green' : 'orange'">{{ complaint.status }}</nz-tag></td>
+                    <td>{{ complaint.result }}</td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+            
+            <!-- 纪律奖惩 -->
+            <nz-tab nzTitle="纪律奖惩">
+              <div *ngIf="!currentPerson.disciplineRewards || currentPerson.disciplineRewards.length === 0" class="no-data-section">
+                <nz-empty nzDescription="暂无纪律奖惩记录"></nz-empty>
+              </div>
+              <nz-table *ngIf="currentPerson.disciplineRewards && currentPerson.disciplineRewards.length > 0" [nzData]="currentPerson.disciplineRewards" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>类型</th>
+                    <th>等级</th>
+                    <th>日期</th>
+                    <th>原因</th>
+                    <th>颁布机关</th>
+                    <th>文件编号</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let reward of currentPerson.disciplineRewards">
+                    <td><nz-tag [nzColor]="reward.type === '奖励' ? 'green' : 'red'">{{ reward.type }}</nz-tag></td>
+                    <td>{{ reward.category }}</td>
+                    <td>{{ reward.date }}</td>
+                    <td>{{ reward.reason }}</td>
+                    <td>{{ reward.issuingAuthority }}</td>
+                    <td>{{ reward.documentNumber }}</td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+            
+            <!-- 培训经历 -->
+            <nz-tab nzTitle="培训经历">
+              <div *ngIf="!currentPerson.trainings || currentPerson.trainings.length === 0" class="no-data-section">
+                <nz-empty nzDescription="暂无培训经历记录"></nz-empty>
+              </div>
+              <nz-table *ngIf="currentPerson.trainings && currentPerson.trainings.length > 0" [nzData]="currentPerson.trainings" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>培训名称</th>
+                    <th>培训类型</th>
+                    <th>培训时间</th>
+                    <th>培训地点</th>
+                    <th>培训机构</th>
+                    <th>培训成绩</th>
+                    <th>获得证书</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let training of currentPerson.trainings">
+                    <td>{{ training.name }}</td>
+                    <td>{{ training.type }}</td>
+                    <td>{{ training.date }}</td>
+                    <td>{{ training.location }}</td>
+                    <td>{{ training.organization }}</td>
+                    <td>{{ training.score }}</td>
+                    <td>{{ training.certificate }}</td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+
+            <!-- 表彰奖励 -->
+            <nz-tab nzTitle="表彰奖励">
+              <div *ngIf="!currentPerson.rewards || currentPerson.rewards.length === 0" class="no-data-section">
+                <nz-empty nzDescription="暂无表彰奖励记录"></nz-empty>
+              </div>
+              <nz-table *ngIf="currentPerson.rewards && currentPerson.rewards.length > 0" [nzData]="currentPerson.rewards" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>奖励类型</th>
+                    <th>奖励详情</th>
+                    <th>获奖日期</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let reward of currentPerson.rewards">
+                    <td><nz-tag [nzColor]="'gold'">{{ reward.type || '暂无' }}</nz-tag></td>
+                    <td>{{ reward.details || '暂无' }}</td>
+                    <td>{{ (reward.date | date:'yyyy-MM-dd') || '暂无' }}</td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+
+            <!-- 投诉举报 -->
+            <nz-tab nzTitle="投诉举报">
+              <div *ngIf="!currentPerson.complaints || currentPerson.complaints.length === 0" class="no-data-section">
+                <nz-empty nzDescription="暂无投诉举报记录"></nz-empty>
+              </div>
+              <nz-table *ngIf="currentPerson.complaints && currentPerson.complaints.length > 0" [nzData]="currentPerson.complaints" [nzSize]="'small'" nzShowPagination="false" class="data-table">
+                <thead>
+                  <tr>
+                    <th>投诉类型</th>
+                    <th>投诉内容</th>
+                    <th>投诉状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let complaint of currentPerson.complaints">
+                    <td>{{ complaint.type || '暂无' }}</td>
+                    <td>{{ complaint.content || '暂无' }}</td>
+                    <td><nz-tag [nzColor]="complaint.status === '已处理' ? 'green' : 'orange'">{{ complaint.status || '暂无' }}</nz-tag></td>
+                  </tr>
+                </tbody>
+              </nz-table>
+            </nz-tab>
+            
+            <!-- 人像信息 -->
+            <nz-tab nzTitle="人像信息">
+              <div class="portrait-gallery">
+                <div *ngFor="let portrait of currentPerson.portraits" class="portrait-item">
+                  <img [src]="portrait" alt="{{ currentPerson.name }} 照片" class="portrait-image">
+                </div>
+              </div>
+            </nz-tab>
+          </nz-tabset>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+</div>

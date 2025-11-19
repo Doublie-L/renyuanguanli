@@ -1,0 +1,14 @@
+node_modules/
+*.log
+.env
+uploads/*.jpg
+uploads/*.png
+uploads/*.pdf
+.DS_Store
+__MACOSX/
+*.tmp
+*.temp
+.vscode/
+.idea/
+dist/
+build/

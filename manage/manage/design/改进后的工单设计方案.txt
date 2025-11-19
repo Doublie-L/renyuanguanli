@@ -1,0 +1,1370 @@
+## 改进后的工单设计方案
+
+### 一、工单功能架构改进
+
+#### 1. 核心业务流程优化
+
+基于改进后的数据库设计，工单系统应实现以下核心业务流程优化：
+
+- **完整的工单生命周期管理**：支持工单从创建、分配、签收、处置、审核到完成的完整流程，同时支持审核不通过后的重新处置循环
+- **多次处置与审核记录**：每个工单可以有多次处置和审核记录，系统自动维护处置次数和审核次数编号
+- **状态流转严格控制**：基于数据库中的`status_transitions`表，实现严格的状态流转控制，确保业务流程合规性
+- **操作审计跟踪**：所有工单相关操作均记录详细的审计日志，包括操作人、操作时间、操作内容等信息
+
+#### 2. 角色权限模型增强
+
+- **细化的权限控制**：基于`users`表的`permissions`字段，实现更细粒度的操作权限控制
+- **基于角色的状态操作权限**：结合`status_transitions`表的`allowed_roles`字段，确保只有具备相应角色的用户才能执行特定的状态流转操作
+- **用户权限矩阵**：
+  | 操作 | 系统管理员(SA) | 执法人员(IA) |
+  |------|----------------|--------------|
+  | 分配工单 | ✓ | ✗ |
+  | 签收工单 | ✗ | ✓ |
+  | 处置工单 | ✗ | ✓ |
+  | 审核工单 | ✓ | ✗ |
+  | 重新处理 | ✗ | ✓ |
+  | 查看工单 | ✓ | ✓ |
+  | 上传附件 | ✓ | ✓ |
+  | 导出报表 | ✓ | ✗ |
+- **权限检查机制**：实现前端UI控制、API层验证和数据库层约束的三重权限检查机制
+
+### 二、工单前端设计改进
+
+#### 1. 工单处理模态框优化
+
+基于改进后的数据库设计，工单处理模态框（`alert-handle-modal`）应进行以下优化：
+
+##### 1.1 界面布局调整
+
+- **增强的历史记录展示区**：
+  - 重新设计时间轴组件，清晰展示工单的完整处理轨迹
+  - 区分显示状态变更、处置记录和审核记录三种不同类型的事件
+  - 显示操作人信息、操作时间和详细内容
+
+- **多次处置记录支持**：
+  - 添加处置记录选择器，允许查看同一工单的所有历史处置记录
+  - 为每条处置记录显示对应的审核结果和审核意见
+
+- **附件管理优化**：
+  - 统一附件上传和管理界面
+  - 区分工单级附件和处置级附件
+  - 支持附件预览、下载和删除操作
+
+##### 1.2 表单验证与状态控制
+
+- **动态表单验证规则**：
+  - 根据当前状态和用户角色，动态调整表单验证规则
+  - W3状态（处置中）：强制验证处置内容和预计完成时间
+  - W4状态（待审核）：验证审核结果选择和审核意见
+
+- **状态流转指示器**：
+  - 显示当前工单状态在整个流程中的位置
+  - 标记已完成和即将进行的状态
+  - 根据用户角色灰显无权限执行的操作
+
+#### 2. 组件逻辑改进
+
+基于`alert-handle-modal.component.ts`文件的优化建议：
+
+##### 2.1 核心方法重构
+
+- **`getNewStatus`方法增强**：
+  - 不再硬编码状态流转规则，改为从后端API获取`status_transitions`表数据
+  - 增加角色权限验证，确保只有合法角色才能执行状态变更
+  ```typescript
+  /**
+   * 获取工单的新状态，基于当前状态、用户角色和操作类型
+   */
+  getNewStatus(currentStatus: string, operationType: string): string | null {
+    const transitions = this.availableTransitions.find(
+      t => t.from_status === currentStatus && t.operation_type === operationType
+    );
+    
+    if (!transitions) return null;
+    
+    // 检查用户是否有权限执行此状态流转
+    if (!this.checkUserPermissionForTransition(transitions)) {
+      return null;
+    }
+    
+    return transitions.to_status;
+  }
+  ```
+
+- **`handleSubmit`方法优化**：
+  - 根据当前状态执行不同的业务逻辑：
+    - W1→W2：调用分配处理人接口
+    - W2→W3：调用签收工单接口
+    - W3→W4：调用提交处置记录接口，并上传附件
+    - W4→W5/W6：调用提交审核结果接口
+    - W6→W3：调用重新处理接口
+  - 使用乐观锁机制（传递version参数），处理并发编辑冲突
+  - 实现批量附件上传和错误处理
+  ```typescript
+  /**
+   * 处理表单提交，根据当前状态执行不同的业务逻辑
+   */
+  async handleSubmit() {
+    // 验证表单
+    if (!this.validateForm()) {
+      return;
+    }
+    
+    try {
+      this.isSubmitting = true;
+      let result;
+      
+      switch (this.currentStatus) {
+        case 'W1':
+          // 分配处理人
+          result = await this.riskWarningService.assignRiskWarning(
+            this.alertId,
+            this.form.value.assigneeId,
+            this.version // 传递版本号用于乐观锁
+          );
+          break;
+        case 'W2':
+          // 签收工单
+          result = await this.riskWarningService.acceptRiskWarning(
+            this.alertId,
+            this.version
+          );
+          break;
+        case 'W3':
+          // 提交处置记录
+          // 1. 先上传附件
+          const attachmentIds = [];
+          if (this.selectedFiles.length > 0) {
+            const uploadResults = await this.uploadAttachments('disposition');
+            attachmentIds.push(...uploadResults.map(r => r.id));
+          }
+          
+          // 2. 提交处置记录
+          result = await this.riskWarningService.submitDisposition(
+            this.alertId,
+            this.form.value.dispositionContent,
+            this.form.value.expectedCompletionTime,
+            attachmentIds,
+            this.version
+          );
+          break;
+        case 'W4':
+          // 提交审核结果
+          result = await this.riskWarningService.submitReview(
+            this.alertId,
+            this.form.value.reviewResult,
+            this.form.value.reviewContent,
+            this.version
+          );
+          break;
+        case 'W6':
+          // 重新处理
+          result = await this.riskWarningService.reworkRiskWarning(
+            this.alertId,
+            this.version
+          );
+          break;
+      }
+      
+      // 处理成功结果
+      this.handleSubmitSuccess(result);
+    } catch (error) {
+      // 处理并发冲突
+      if (error.status === 409) {
+        this.handleConcurrencyConflict(error);
+      } else {
+        this.handleSubmitError(error);
+      }
+    } finally {
+      this.isSubmitting = false;
+    }
+  }
+  ```
+
+- **`validateForm`方法增强**：
+  - 增加对多次处置场景的表单验证支持
+  - 针对不同处置次数，调整验证规则和表单提示
+  ```typescript
+  /**
+   * 根据当前状态和用户角色验证表单
+   */
+  validateForm(): boolean {
+    // 重置表单验证状态
+    this.formErrors = {};
+    
+    switch (this.currentStatus) {
+      case 'W1':
+        // 验证分配人
+        if (!this.form.value.assigneeId) {
+          this.formErrors.assigneeId = '请选择处理人';
+          return false;
+        }
+        break;
+      case 'W3':
+        // 验证处置内容
+        if (!this.form.value.dispositionContent || 
+            this.form.value.dispositionContent.trim().length < 10) {
+          this.formErrors.dispositionContent = '处置内容至少需要10个字符';
+        }
+        
+        // 验证预计完成时间
+        if (!this.form.value.expectedCompletionTime) {
+          this.formErrors.expectedCompletionTime = '请设置预计完成时间';
+        } else if (new Date(this.form.value.expectedCompletionTime) <= new Date()) {
+          this.formErrors.expectedCompletionTime = '预计完成时间必须晚于当前时间';
+        }
+        
+        // 如果是第N次处置（N>1），需要提供与上次处置的差异说明
+        if (this.dispositionHistory.length > 0) {
+          if (!this.form.value.modificationExplanation || 
+              this.form.value.modificationExplanation.trim().length < 5) {
+            this.formErrors.modificationExplanation = '请说明本次处置与上次的差异';
+          }
+        }
+        
+        // 检查是否有验证错误
+        return Object.keys(this.formErrors).length === 0;
+        
+      case 'W4':
+        // 验证审核结果
+        if (!this.form.value.reviewResult) {
+          this.formErrors.reviewResult = '请选择审核结果';
+        }
+        
+        // 验证审核意见
+        if (!this.form.value.reviewContent || 
+            this.form.value.reviewContent.trim().length < 5) {
+          this.formErrors.reviewContent = '审核意见至少需要5个字符';
+        }
+        
+        return Object.keys(this.formErrors).length === 0;
+    }
+    
+    return true; // 其他状态不需要特殊验证
+  }
+  ```
+
+##### 2.2 新增功能方法
+
+- **`loadStatusTransitions()`**：加载当前工单状态的合法流转规则
+  ```typescript
+  /**
+   * 加载当前工单状态的合法流转规则
+   */
+  async loadStatusTransitions() {
+    try {
+      this.availableTransitions = await this.riskWarningService.getStatusTransitions(
+        this.currentStatus,
+        this.currentUserRole
+      );
+      
+      // 更新UI状态，显示可用的操作按钮
+      this.updateAvailableActions();
+    } catch (error) {
+      this.errorService.handleError('加载状态流转规则失败', error);
+    }
+  }
+  ```
+
+- **`checkUserPermissionForTransition()`**：检查当前用户是否有权限执行特定状态流转
+  ```typescript
+  /**
+   * 检查当前用户是否有权限执行特定状态流转
+   */
+  checkUserPermissionForTransition(transition: StatusTransition): boolean {
+    // 检查角色权限
+    const allowedRoles = transition.allowed_roles.split(',');
+    if (!allowedRoles.includes(this.currentUserRole)) {
+      return false;
+    }
+    
+    // 如果是IA角色，检查是否是工单的处理人
+    if (this.currentUserRole === 'IA' && 
+        transition.requires_assignee && 
+        this.assignedUserId !== this.currentUserId) {
+      return false;
+    }
+    
+    return true;
+  }
+  ```
+
+- **`fetchDispositionHistory()`**：获取工单的所有处置历史记录
+  ```typescript
+  /**
+   * 获取工单的所有处置历史记录
+   */
+  async fetchDispositionHistory() {
+    try {
+      this.dispositionHistory = await this.riskWarningService.getDispositionHistory(
+        this.alertId
+      );
+      
+      // 按时间排序，最新的在前
+      this.dispositionHistory.sort((a, b) => 
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    } catch (error) {
+      this.errorService.handleError('获取处置历史失败', error);
+    }
+  }
+  ```
+
+- **`uploadAttachment()`**：统一的附件上传方法，支持关联到工单或处置记录
+  ```typescript
+  /**
+   * 上传附件，支持关联到工单或特定处置记录
+   * @param type 附件类型：'warning' 或 'disposition'
+   * @param dispositionId 可选，处置记录ID
+   */
+  async uploadAttachments(type: 'warning' | 'disposition', dispositionId?: string): Promise<any[]> {
+    const formData = new FormData();
+    
+    // 添加文件到formData
+    this.selectedFiles.forEach(file => {
+      formData.append('files', file);
+    });
+    
+    // 添加关联信息
+    formData.append('warning_id', this.alertId);
+    formData.append('type', type);
+    
+    if (dispositionId) {
+      formData.append('disposition_id', dispositionId);
+    }
+    
+    try {
+      const response = await this.fileUploadService.uploadAttachments(formData);
+      
+      // 清空已选择的文件
+      this.selectedFiles = [];
+      
+      return response.data;
+    } catch (error) {
+      this.errorService.handleError('附件上传失败', error);
+      throw error;
+    }
+  }
+  ```
+
+- **`handleConcurrencyConflict()`**：处理乐观锁冲突的用户友好提示
+  ```typescript
+  /**
+   * 处理乐观锁冲突
+   */
+  handleConcurrencyConflict(error: any) {
+    // 显示友好的冲突提示
+    this.dialogService.openConfirmDialog({
+      title: '数据已更新',
+      message: '该工单已被其他用户修改，请刷新后重试',
+      confirmText: '刷新数据',
+      cancelText: '取消'
+    }).afterClosed().subscribe(result => {
+      if (result) {
+        // 刷新工单数据
+        this.refreshAlertData();
+      }
+    });
+  }
+  ```
+
+##### 2.3 组件生命周期优化
+
+- **`ngOnInit`方法重构**：
+  ```typescript
+  /**
+   * 组件初始化
+   */
+  async ngOnInit() {
+    try {
+      this.isLoading = true;
+      
+      // 并行加载多个数据源
+      const [alertData, userData, transitions] = await Promise.all([
+        this.riskWarningService.getRiskWarningDetail(this.alertId),
+        this.userService.getCurrentUserInfo(),
+        this.loadStatusTransitions()
+      ]);
+      
+      // 初始化工单数据
+      this.alert = alertData;
+      this.currentStatus = alertData.status;
+      this.version = alertData.version; // 设置版本号用于乐观锁
+      this.assignedUserId = alertData.assigned_user_id;
+      
+      // 初始化用户数据
+      this.currentUser = userData;
+      this.currentUserRole = userData.role;
+      this.currentUserId = userData.id;
+      
+      // 加载相关历史数据
+      await Promise.all([
+        this.fetchTaskHistories(),
+        this.fetchDispositionHistory()
+      ]);
+      
+      // 初始化表单
+      this.initializeForm();
+    } catch (error) {
+      this.errorService.handleError('初始化工单数据失败', error);
+    } finally {
+      this.isLoading = false;
+    }
+  }
+  ```
+
+- **`initializeForm`方法优化**：根据当前状态动态生成表单
+  ```typescript
+  /**
+   * 根据当前状态初始化表单
+   */
+  initializeForm() {
+    const formConfig = {
+      // 基础字段
+    };
+    
+    // 根据状态添加不同的表单字段
+    switch (this.currentStatus) {
+      case 'W1':
+        // 分配状态的表单
+        formConfig.assigneeId = ['', Validators.required];
+        break;
+      case 'W3':
+        // 处置状态的表单
+        formConfig.dispositionContent = ['', [Validators.required, Validators.minLength(10)]];
+        formConfig.expectedCompletionTime = ['', Validators.required];
+        
+        // 如果是多次处置，添加差异说明字段
+        if (this.dispositionHistory.length > 0) {
+          formConfig.modificationExplanation = ['', Validators.minLength(5)];
+        }
+        break;
+      case 'W4':
+        // 审核状态的表单
+        formConfig.reviewResult = ['', Validators.required];
+        formConfig.reviewContent = ['', [Validators.required, Validators.minLength(5)]];
+        break;
+    }
+    
+    this.form = this.formBuilder.group(formConfig);
+    
+    // 添加表单值变化监听
+    this.form.valueChanges.subscribe(() => {
+      this.updateSubmitButtonState();
+    });
+  }
+  ```
+
+### 三、工单后端API改进
+
+#### 1. 核心API设计
+
+基于改进后的数据库存储过程，设计以下后端API：
+
+##### 1.1 状态流转API
+
+- **`POST /api/risk-warnings/:id/assign`**：分配处理人（W1→W2）
+  - **请求参数**：
+    - `assignee_id`：处理人ID（必填）
+    - `version`：工单版本号（必填，用于乐观锁）
+  - **请求体示例**：
+    ```json
+    {
+      "assignee_id": "123",
+      "version": 1
+    }
+    ```
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": {
+        "warning": {
+          "id": "456",
+          "status": "W2",
+          "assigned_user_id": "123",
+          "assigned_user_name": "张三",
+          "version": 2
+        },
+        "status_history": {
+          "id": "789",
+          "from_status": "W1",
+          "to_status": "W2",
+          "operated_by": "admin",
+          "operated_at": "2024-01-15T10:30:00Z",
+          "operation_type": "assign"
+        }
+      }
+    }
+    ```
+
+- **`POST /api/risk-warnings/:id/accept`**：签收工单（W2→W3）
+  - **请求参数**：
+    - `version`：工单版本号（必填，用于乐观锁）
+  - **请求体示例**：
+    ```json
+    {
+      "version": 2
+    }
+    ```
+  - **成功响应**：与分配API类似，返回更新后的工单和状态历史
+
+- **`POST /api/risk-warnings/:id/disposition`**：提交处置记录（W3→W4）
+  - **请求参数**：
+    - `disposition_content`：处置内容（必填，至少10个字符）
+    - `expected_completion_time`：预计完成时间（必填，未来时间）
+    - `modification_explanation`：差异说明（可选，多次处置时必填）
+    - `attachment_ids`：附件ID列表（可选）
+    - `version`：工单版本号（必填，用于乐观锁）
+  - **请求体示例**：
+    ```json
+    {
+      "disposition_content": "已联系当事人了解情况，正在进行调查...",
+      "expected_completion_time": "2024-01-20T18:00:00Z",
+      "modification_explanation": "更新了调查进展",
+      "attachment_ids": ["1", "2"],
+      "version": 3
+    }
+    ```
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": {
+        "warning": {
+          "id": "456",
+          "status": "W4",
+          "version": 4
+        },
+        "disposition": {
+          "id": "789",
+          "disposition_number": 2,
+          "content": "已联系当事人了解情况...",
+          "expected_completion_time": "2024-01-20T18:00:00Z"
+        },
+        "status_history": { /* 状态历史信息 */ }
+      }
+    }
+    ```
+
+- **`POST /api/risk-warnings/:id/review`**：提交审核结果（W4→W5/W6）
+  - **请求参数**：
+    - `review_result`：审核结果（必填，approved/rejected）
+    - `review_content`：审核意见（必填，至少5个字符）
+    - `version`：工单版本号（必填，用于乐观锁）
+  - **请求体示例**：
+    ```json
+    {
+      "review_result": "rejected",
+      "review_content": "处置措施不够全面，请补充调查",
+      "version": 4
+    }
+    ```
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": {
+        "warning": {
+          "id": "456",
+          "status": "W6", // 或 "W5" 如果审核通过
+          "version": 5
+        },
+        "review": {
+          "id": "101",
+          "review_number": 1,
+          "result": "rejected",
+          "content": "处置措施不够全面，请补充调查"
+        },
+        "status_history": { /* 状态历史信息 */ }
+      }
+    }
+    ```
+
+- **`POST /api/risk-warnings/:id/rework`**：重新处理工单（W6→W3）
+  - **请求参数**：
+    - `version`：工单版本号（必填，用于乐观锁）
+  - **请求体示例**：
+    ```json
+    {
+      "version": 5
+    }
+    ```
+  - **成功响应**：与其他状态流转API类似
+
+##### 1.2 查询与管理API
+
+- **`GET /api/risk-warnings/:id/timeline`**：获取工单处理轨迹
+  - **请求参数**：无
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": [
+        {
+          "id": "event1",
+          "type": "status_change",
+          "title": "状态变更",
+          "content": "工单已分配给张三",
+          "from_status": "W1",
+          "to_status": "W2",
+          "operator": "admin",
+          "timestamp": "2024-01-15T10:30:00Z"
+        },
+        {
+          "id": "event2",
+          "type": "disposition",
+          "title": "第1次处置",
+          "content": "已联系当事人了解情况...",
+          "disposition_number": 1,
+          "operator": "zhangsan",
+          "timestamp": "2024-01-15T14:20:00Z"
+        },
+        {
+          "id": "event3",
+          "type": "review",
+          "title": "第1次审核",
+          "content": "审核不通过，需补充调查",
+          "review_result": "rejected",
+          "review_number": 1,
+          "operator": "admin",
+          "timestamp": "2024-01-16T09:10:00Z"
+        }
+      ]
+    }
+    ```
+
+- **`GET /api/risk-warnings/:id/dispositions`**：获取工单的所有处置记录
+  - **请求参数**：无
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": [
+        {
+          "id": "disp1",
+          "disposition_number": 2,
+          "content": "已补充调查材料...",
+          "expected_completion_time": "2024-01-20T18:00:00Z",
+          "created_at": "2024-01-16T14:30:00Z",
+          "created_by": "zhangsan",
+          "review_result": null, // 待审核
+          "attachments": [/* 附件列表 */]
+        },
+        {
+          "id": "disp2",
+          "disposition_number": 1,
+          "content": "已联系当事人了解情况...",
+          "expected_completion_time": "2024-01-18T18:00:00Z",
+          "created_at": "2024-01-15T14:20:00Z",
+          "created_by": "zhangsan",
+          "review_result": "rejected",
+          "review_content": "处置措施不够全面，请补充调查",
+          "attachments": [/* 附件列表 */]
+        }
+      ]
+    }
+    ```
+
+- **`POST /api/risk-warnings/:id/attachments`**：上传工单附件
+  - **请求格式**：multipart/form-data
+  - **请求参数**：
+    - `files`：文件数组（必填）
+    - `type`：附件类型（必填，warning/disposition）
+    - `disposition_id`：处置记录ID（可选，当type=disposition时必填）
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": [
+        {
+          "id": "att1",
+          "filename": "证据照片1.jpg",
+          "url": "/uploads/evidence1.jpg",
+          "size": 1024000,
+          "uploaded_at": "2024-01-15T15:00:00Z"
+        },
+        {
+          "id": "att2",
+          "filename": "调查报告.pdf",
+          "url": "/uploads/report.pdf",
+          "size": 2048000,
+          "uploaded_at": "2024-01-15T15:01:00Z"
+        }
+      ]
+    }
+    ```
+
+- **`GET /api/risk-warnings/:id/attachments`**：获取工单附件列表
+  - **请求参数**：无
+  - **成功响应**：返回附件列表，结构同上传附件响应中的data部分
+
+##### 1.3 管理与报表API
+
+- **`GET /api/risk-warnings/stats`**：获取工单统计数据
+  - **请求参数**：
+    - `start_date`：开始日期（可选）
+    - `end_date`：结束日期（可选）
+    - `status`：状态过滤（可选）
+    - `risk_level`：风险等级过滤（可选）
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": {
+        "status_distribution": [
+          { "status": "W1", "count": 10, "percentage": 10 },
+          { "status": "W2", "count": 15, "percentage": 15 },
+          // 其他状态...
+        ],
+        "average_processing_time": {
+          "W1_to_W2": 2.5, // 小时
+          "W2_to_W3": 4.3,
+          // 其他状态转换...
+        },
+        "efficiency_by_user": [
+          { "user_id": "123", "user_name": "张三", "total_processed": 25, "avg_time": 6.2 },
+          // 其他用户...
+        ],
+        "review_stats": {
+          "approved_count": 45,
+          "rejected_count": 15,
+          "approval_rate": 0.75
+        }
+      }
+    }
+    ```
+
+- **`GET /api/status-transitions`**：获取状态流转规则
+  - **请求参数**：
+    - `from_status`：起始状态（可选）
+    - `allowed_roles`：允许的角色（可选）
+  - **成功响应**：
+    ```json
+    {
+      "success": true,
+      "data": [
+        {
+          "id": "1",
+          "from_status": "W1",
+          "to_status": "W2",
+          "operation_type": "assign",
+          "allowed_roles": "SA",
+          "requires_assignee": false,
+          "description": "分配处理人"
+        },
+        // 其他流转规则...
+      ]
+    }
+    ```
+
+#### 2. 事务与错误处理
+
+- **使用存储过程确保原子性**：后端API应调用改进后的存储过程（`sp_update_risk_warning_status`等），确保状态更新和记录插入的原子性
+- **乐观锁冲突处理**：当检测到版本不匹配时，返回409 Conflict错误，并提供最新的工单数据
+- **状态流转规则验证**：在API层和数据库层双重验证状态流转规则，确保数据一致性
+
+##### 2.1 存储过程实现细节
+
+以下是核心存储过程的实现示例：
+
+```sql
+-- 存储过程：更新风险预警状态并记录历史
+CREATE PROCEDURE sp_update_risk_warning_status
+  @warning_id VARCHAR(50),
+  @from_status VARCHAR(10),
+  @to_status VARCHAR(10),
+  @operation_type VARCHAR(50),
+  @operated_by VARCHAR(50),
+  @version INT,
+  @assignee_id VARCHAR(50) = NULL,
+  @disposition_content NVARCHAR(MAX) = NULL,
+  @expected_completion_time DATETIME = NULL,
+  @review_result VARCHAR(20) = NULL,
+  @review_content NVARCHAR(MAX) = NULL,
+  @modification_explanation NVARCHAR(MAX) = NULL,
+  @attachment_ids VARCHAR(MAX) = NULL,
+  @new_warning_id VARCHAR(50) OUTPUT,
+  @new_status_history_id VARCHAR(50) OUTPUT,
+  @new_disposition_id VARCHAR(50) OUTPUT,
+  @new_review_id VARCHAR(50) OUTPUT,
+  @new_version INT OUTPUT
+AS
+BEGIN
+  SET NOCOUNT ON;
+  BEGIN TRANSACTION;
+  BEGIN TRY
+    -- 1. 验证版本号（乐观锁）
+    DECLARE @current_version INT;
+    SELECT @current_version = version
+    FROM risk_warnings
+    WHERE id = @warning_id;
+    
+    IF @current_version <> @version
+    BEGIN
+      RAISERROR('数据已被其他用户修改', 16, 1);
+      RETURN;
+    END
+    
+    -- 2. 验证状态流转规则
+    IF NOT EXISTS (
+      SELECT 1 FROM status_transitions
+      WHERE from_status = @from_status AND to_status = @to_status
+    )
+    BEGIN
+      RAISERROR('非法的状态流转', 16, 1);
+      RETURN;
+    END
+    
+    -- 3. 更新工单状态和版本号
+    SET @new_version = @version + 1;
+    UPDATE risk_warnings
+    SET status = @to_status,
+        version = @new_version,
+        assigned_user_id = CASE WHEN @assignee_id IS NOT NULL THEN @assignee_id ELSE assigned_user_id END,
+        updated_at = GETUTCDATE()
+    WHERE id = @warning_id;
+    
+    SET @new_warning_id = @warning_id;
+    
+    -- 4. 插入状态历史记录
+    SET @new_status_history_id = NEWID();
+    INSERT INTO risk_status_history (
+      id, warning_id, from_status, to_status, 
+      operated_by, operated_at, operation_type
+    ) VALUES (
+      @new_status_history_id, @warning_id, @from_status, @to_status,
+      @operated_by, GETUTCDATE(), @operation_type
+    );
+    
+    -- 5. 根据操作类型处理附加逻辑
+    -- 5.1 处理处置记录
+    IF @operation_type = 'disposition' AND @disposition_content IS NOT NULL
+    BEGIN
+      -- 获取下一个处置编号
+      DECLARE @next_disposition_number INT;
+      SELECT @next_disposition_number = ISNULL(MAX(disposition_number), 0) + 1
+      FROM risk_dispositions
+      WHERE warning_id = @warning_id;
+      
+      -- 生成处置编号
+      DECLARE @disposition_number VARCHAR(50);
+      SET @disposition_number = CONCAT(@warning_id, '-D', @next_disposition_number);
+      
+      -- 插入处置记录
+      SET @new_disposition_id = NEWID();
+      INSERT INTO risk_dispositions (
+        id, warning_id, disposition_number, content,
+        expected_completion_time, modification_explanation,
+        created_by, created_at
+      ) VALUES (
+        @new_disposition_id, @warning_id, @next_disposition_number,
+        @disposition_content, @expected_completion_time,
+        @modification_explanation, @operated_by, GETUTCDATE()
+      );
+      
+      -- 关联附件（如果有）
+      IF @attachment_ids IS NOT NULL
+      BEGIN
+        -- 解析附件ID列表并更新附件关联
+        -- 这里可以使用表值函数或XML方法解析逗号分隔的ID列表
+      END;
+    END
+    
+    -- 5.2 处理审核记录
+    IF @operation_type = 'review' AND @review_result IS NOT NULL
+    BEGIN
+      -- 获取最新的处置记录
+      DECLARE @latest_disposition_id VARCHAR(50);
+      SELECT @latest_disposition_id = MAX(id)
+      FROM risk_dispositions
+      WHERE warning_id = @warning_id;
+      
+      -- 获取下一个审核编号
+      DECLARE @next_review_number INT;
+      SELECT @next_review_number = ISNULL(MAX(review_number), 0) + 1
+      FROM risk_reviews
+      WHERE warning_id = @warning_id;
+      
+      -- 插入审核记录
+      SET @new_review_id = NEWID();
+      INSERT INTO risk_reviews (
+        id, warning_id, disposition_id, review_number,
+        result, content, created_by, created_at
+      ) VALUES (
+        @new_review_id, @warning_id, @latest_disposition_id,
+        @next_review_number, @review_result, @review_content,
+        @operated_by, GETUTCDATE()
+      );
+    END
+    
+    COMMIT TRANSACTION;
+  END TRY
+  BEGIN CATCH
+    ROLLBACK TRANSACTION;
+    
+    -- 返回错误信息
+    DECLARE @ErrorMessage NVARCHAR(4000);
+    SET @ErrorMessage = ERROR_MESSAGE();
+    RAISERROR(@ErrorMessage, 16, 1);
+  END CATCH;
+END;
+```
+
+##### 2.2 API错误响应规范
+
+统一的错误响应格式：
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "错误描述",
+    "details": {
+      "field_errors": {
+        "field_name": "字段错误信息"
+      },
+      "current_data": { /* 当前最新数据（乐观锁冲突时） */ }
+    }
+  }
+}
+```
+
+常见错误代码：
+- `INVALID_STATUS_TRANSITION`：非法的状态流转
+- `VERSION_CONFLICT`：数据版本冲突（乐观锁）
+- `PERMISSION_DENIED`：权限不足
+- `VALIDATION_ERROR`：数据验证失败
+- `RESOURCE_NOT_FOUND`：资源不存在
+- `SYSTEM_ERROR`：系统内部错误
+
+### 四、数据展示与报表
+
+#### 1. 工单统计报表
+
+##### 1.1 核心统计指标
+
+- **状态分布统计**：展示各状态工单的数量和占比
+  - 实现方式：饼图和柱状图结合展示
+  - 数据来源：`risk_warnings`表按状态分组统计
+  - 支持按时间段、风险等级筛选
+
+- **平均处理时长分析**：统计不同状态间的平均流转时间
+  - 实现方式：横向条形图展示各状态转换所需时间
+  - 计算公式：同一状态转换的所有记录的平均时间差
+  - 支持按部门、处理人筛选分析
+
+- **处置效率分析**：统计每个处理人（IA）的工单处理数量和平均耗时
+  - 实现方式：表格和趋势图结合展示
+  - 数据来源：关联`risk_warnings`、`risk_dispositions`和`users`表
+  - 支持按时间范围和风险等级筛选
+
+- **审核通过率统计**：统计SA审核通过和不通过的比例
+  - 实现方式：环形图展示通过率
+  - 数据来源：`risk_reviews`表按结果统计
+  - 支持按审核人、时间段筛选
+
+##### 1.2 高级统计分析
+
+- **工单生命周期分析**：从创建到完成的整体时间分布
+  - 实现方式：箱线图展示各阶段时间分布
+  - 包含：最小时间、最大时间、平均时间、中位数
+  - 支持按风险等级、部门分组对比
+
+- **逾期风险预警**：统计超过预计完成时间的工单
+  - 实现方式：红黄绿色标识的表格
+  - 计算公式：当前时间 > expected_completion_time
+  - 支持优先级排序和导出功能
+
+- **处理质量分析**：基于审核结果的处理质量评估
+  - 首次通过率：第一次审核就通过的比例
+  - 平均处置次数：每个工单的平均处置次数
+  - 返工原因分析：统计审核不通过的主要原因分布
+
+#### 2. 工单详情页增强
+
+##### 2.1 界面布局优化
+
+- **完整轨迹展示**：基于`v_risk_warning_timeline`视图，在工单详情页展示完整的处理轨迹
+  - 实现方式：时间轴组件，支持展开/折叠
+  - 颜色编码：不同类型事件使用不同颜色标识
+  - 交互功能：点击事件查看详情、支持时间筛选
+
+- **附件集中管理**：集中展示和管理工单的所有附件，区分不同来源
+  - 实现方式：网格布局的附件卡片
+  - 分类标签：工单附件、处置附件
+  - 支持拖拽排序、批量下载、预览功能
+
+- **处置记录对比**：支持对比同一工单的多次处置记录，分析处理过程中的变化
+  - 实现方式：差异对比表格
+  - 高亮显示：变更内容用颜色标识
+  - 折叠视图：默认折叠，可展开查看详情
+
+##### 2.2 数据可视化组件
+
+- **状态进度条**：直观显示工单在生命周期中的位置
+  - 实现方式：水平进度条，显示已完成和待完成状态
+  - 交互功能：点击状态查看对应历史记录
+
+- **风险趋势图**：展示工单风险等级的变化趋势
+  - 实现方式：折线图
+  - 数据来源：如果风险等级有变更记录
+
+- **处理效率仪表盘**：展示当前工单的处理效率指标
+  - 当前状态停留时间
+  - 相比平均处理时间的偏差
+  - 剩余预计处理时间
+
+### 五、性能优化考虑
+
+#### 1. 数据库查询优化
+
+##### 1.1 索引优化策略
+
+- **核心索引设计**：
+  ```sql
+  -- 为常用查询条件创建组合索引
+  CREATE INDEX idx_risk_warnings_status_created_at ON risk_warnings(status, created_at);
+  CREATE INDEX idx_risk_warnings_assigned_user_id ON risk_warnings(assigned_user_id);
+  CREATE INDEX idx_risk_warnings_risk_level_id ON risk_warnings(risk_level_id);
+  
+  -- 为关联查询创建索引
+  CREATE INDEX idx_risk_dispositions_warning_id ON risk_dispositions(warning_id);
+  CREATE INDEX idx_risk_reviews_warning_id ON risk_reviews(warning_id);
+  CREATE INDEX idx_risk_status_history_warning_id ON risk_status_history(warning_id);
+  CREATE INDEX idx_risk_attachments_warning_id ON risk_attachments(warning_id);
+  ```
+
+- **视图优化**：
+  ```sql
+  -- 优化后的工单详情视图
+  CREATE VIEW v_risk_warning_detail AS
+  SELECT 
+    rw.id, rw.warning_number, rw.title, rw.description,
+    rw.status, rw.risk_level_id, rl.level_name, rl.level_value,
+    rw.assigned_user_id, u.username AS assigned_user_name,
+    rw.created_at, rw.updated_at, rw.version,
+    -- 关联最新的处置记录
+    (SELECT TOP 1 content FROM risk_dispositions WHERE warning_id = rw.id ORDER BY created_at DESC) AS latest_disposition_content,
+    -- 关联最新的审核记录
+    (SELECT TOP 1 result FROM risk_reviews WHERE warning_id = rw.id ORDER BY created_at DESC) AS latest_review_result,
+    -- 计算统计信息
+    (SELECT COUNT(*) FROM risk_dispositions WHERE warning_id = rw.id) AS disposition_count,
+    (SELECT COUNT(*) FROM risk_reviews WHERE warning_id = rw.id) AS review_count,
+    (SELECT COUNT(*) FROM risk_attachments WHERE warning_id = rw.id) AS attachment_count
+  FROM risk_warnings rw
+  LEFT JOIN risk_levels rl ON rw.risk_level_id = rl.id
+  LEFT JOIN users u ON rw.assigned_user_id = u.id;
+  ```
+
+- **分区表策略**（适用于大数据量场景）：
+  ```sql
+  -- 按创建时间对工单表进行分区
+  CREATE PARTITION FUNCTION PF_RiskWarnings_CreatedAt (DATETIME) 
+  AS RANGE RIGHT FOR VALUES 
+  ('2024-01-01', '2024-04-01', '2024-07-01', '2024-10-01');
+  
+  CREATE PARTITION SCHEME PS_RiskWarnings_CreatedAt
+  AS PARTITION PF_RiskWarnings_CreatedAt
+  ALL TO ([PRIMARY]);
+  
+  -- 创建分区表
+  CREATE TABLE risk_warnings_partitioned (
+    -- 与原表相同的字段定义
+  ) ON PS_RiskWarnings_CreatedAt(created_at);
+  ```
+
+##### 1.2 查询性能优化
+
+- **避免全表扫描**：确保所有SQL查询都使用适当的索引
+- **查询重写**：优化复杂查询，拆分为多个简单查询
+- **参数化查询**：使用参数化SQL减少SQL注入风险并提高缓存命中率
+- **查询结果缓存**：对于统计报表类查询，实现结果缓存机制
+
+#### 2. 前端性能优化
+
+##### 2.1 资源加载优化
+
+- **懒加载组件**：
+  ```typescript
+  // 组件懒加载配置
+  const routes: Routes = [
+    {
+      path: 'risk-warnings',
+      loadChildren: () => import('./risk-warnings/risk-warnings.module').then(m => m.RiskWarningsModule)
+    }
+  ];
+  ```
+
+- **图片优化**：
+  - 使用适当的图片格式（WebP）
+  - 实现图片压缩和响应式加载
+  - 附件预览使用渐进式加载
+
+- **代码分割**：
+  - 按功能模块分割代码包
+  - 优化第三方库的引入方式（按需加载）
+
+##### 2.2 运行时优化
+
+- **虚拟滚动**：处理大量历史记录时使用虚拟滚动
+  ```typescript
+  <cdk-virtual-scroll-viewport itemSize="60" class="timeline-viewport">
+    <div *cdkVirtualFor="let event of timelineEvents" class="timeline-item">
+      <!-- 事件内容 -->
+    </div>
+  </cdk-virtual-scroll-viewport>
+  ```
+
+- **状态管理优化**：
+  - 使用不可变数据模式
+  - 避免不必要的状态更新和组件重渲染
+  - 实现细粒度的状态订阅
+
+- **网络请求优化**：
+  ```typescript
+  // 使用HTTP拦截器实现请求缓存
+  @Injectable()
+  export class CacheInterceptor implements HttpInterceptor {
+    private cache = new Map<string, [Date, HttpResponse<any>]>();
+    private readonly cacheTime = 5 * 60 * 1000; // 5分钟缓存
+    
+    intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+      // 只缓存GET请求
+      if (req.method !== 'GET') {
+        return next.handle(req);
+      }
+      
+      const cachedResponse = this.getCachedResponse(req);
+      if (cachedResponse) {
+        return of(cachedResponse);
+      }
+      
+      return next.handle(req).pipe(
+        tap(event => {
+          if (event instanceof HttpResponse) {
+            this.cache.set(req.urlWithParams, [new Date(), event]);
+          }
+        })
+      );
+    }
+    
+    private getCachedResponse(req: HttpRequest<any>): HttpResponse<any> | null {
+      const [timestamp, response] = this.cache.get(req.urlWithParams) || [];
+      if (!response) return null;
+      
+      const isExpired = new Date().getTime() - timestamp.getTime() > this.cacheTime;
+      if (isExpired) {
+        this.cache.delete(req.urlWithParams);
+        return null;
+      }
+      
+      return response;
+    }
+  }
+  ```
+
+### 六、实施建议
+
+#### 1. 数据迁移策略
+
+##### 1.1 详细迁移计划
+
+- **准备阶段**：
+  - 数据备份：迁移前对所有相关表进行完整备份
+  - 迁移脚本开发：编写并测试数据迁移脚本
+  - 迁移环境准备：配置独立的测试环境验证迁移结果
+
+- **状态历史记录迁移**：
+  ```sql
+  -- 从现有表迁移状态历史记录
+  INSERT INTO risk_status_history (id, warning_id, from_status, to_status, operated_by, operated_at, operation_type)
+  SELECT 
+    NEWID(),
+    alert_id as warning_id,
+    CASE 
+      WHEN operation_type = '分配' THEN 'W1'
+      -- 其他状态映射...
+    END as from_status,
+    CASE 
+      WHEN operation_type = '分配' THEN 'W2'
+      -- 其他状态映射...
+    END as to_status,
+    operator as operated_by,
+    create_time as operated_at,
+    operation_type
+  FROM old_alert_history;
+  ```
+
+- **处置记录迁移**：
+  ```sql
+  -- 从现有表迁移处置记录
+  INSERT INTO risk_dispositions (id, warning_id, disposition_number, content, expected_completion_time, created_by, created_at)
+  SELECT
+    NEWID(),
+    alert_id as warning_id,
+    1 as disposition_number, -- 初始化为第一次处置
+    dispose_content as content,
+    expected_finish_time as expected_completion_time,
+    operator as created_by,
+    create_time as created_at
+  FROM old_alert_dispose;
+  ```
+
+- **附件数据迁移**：
+  ```sql
+  -- 从现有表迁移附件数据
+  INSERT INTO risk_attachments (id, warning_id, file_name, file_path, file_size, file_type, uploaded_by, uploaded_at, type)
+  SELECT
+    NEWID(),
+    alert_id as warning_id,
+    file_name,
+    file_path,
+    file_size,
+    file_type,
+    operator as uploaded_by,
+    upload_time as uploaded_at,
+    'warning' as type -- 默认作为工单附件
+  FROM old_alert_attachments;
+  ```
+
+- **迁移验证**：
+  - 编写验证脚本检查数据一致性
+  - 抽样验证关键数据的完整性
+  - 对比迁移前后的业务统计数据
+
+#### 2. 分阶段实施计划
+
+##### 2.1 详细实施时间表
+
+| 阶段 | 时间跨度 | 主要任务 | 负责人 | 验收标准 |
+|------|----------|----------|--------|----------|
+| **准备阶段** | 2周 | 需求确认、技术方案评审、环境准备 | 项目经理、架构师 | 方案文档评审通过、环境就绪 |
+| **第一阶段** | 3周 | 数据库升级、存储过程实现 | DBA、后端开发 | 所有表结构和存储过程按设计实现 |
+| **第二阶段** | 4周 | 后端API改造、接口文档编写 | 后端开发 | API功能完整、文档齐全、通过单元测试 |
+| **第三阶段** | 4周 | 前端组件重构、功能增强 | 前端开发 | UI功能完整、交互流畅、响应式布局 |
+| **第四阶段** | 2周 | 数据迁移、集成测试 | 全团队 | 数据一致性、系统稳定运行 |
+| **第五阶段** | 1周 | 上线部署、用户培训 | 运维、产品经理 | 系统顺利上线、用户反馈良好 |
+
+##### 2.2 关键里程碑
+
+- **数据库升级完成**：新表结构和约束生效，存储过程实现完毕
+- **API改造完成**：所有新API开发完成并通过测试
+- **前端重构完成**：所有页面和组件按照新设计实现
+- **数据迁移完成**：历史数据成功迁移并验证一致性
+- **系统上线**：新版本系统正式运行
+
+#### 3. 兼容性考虑
+
+##### 3.1 API版本控制
+
+- **实现版本化API**：
+  ```javascript
+  // Express.js中的API版本控制示例
+  app.use('/api/v1', v1Routes);  // 旧版本API
+  app.use('/api/v2', v2Routes);  // 新版本API
+  ```
+
+- **平滑过渡策略**：
+  - 并行运行旧版和新版API
+  - 添加API使用监控，确保新版API稳定
+  - 设置旧版API的废弃时间表
+
+##### 3.2 数据兼容性
+
+- **向后兼容处理**：
+  - 前端添加数据适配层，处理新旧数据格式差异
+  - 使用默认值和空值检查确保系统稳定运行
+  - 实现数据格式转换中间件
+
+##### 3.3 降级方案
+
+- **快速回滚机制**：
+  - 准备详细的回滚脚本
+  - 保留旧版系统可在紧急情况下切换
+  - 建立明确的回滚决策流程
+
+#### 4. 测试策略
+
+##### 4.1 测试类型
+
+- **单元测试**：
+  - 组件方法测试（覆盖getNewStatus、validateForm等核心方法）
+  - 服务类测试（API调用、数据处理）
+  - 工具函数测试
+
+- **集成测试**：
+  - API集成测试（验证前后端交互）
+  - 数据库集成测试（验证存储过程和触发器）
+  - 组件集成测试
+
+- **端到端测试**：
+  - 完整业务流程测试（从创建到完成）
+  - 异常场景测试（并发编辑、权限验证）
+  - 性能测试
+
+##### 4.2 测试用例设计
+
+- **核心业务流程测试用例**：
+  1. 完整工单流程：创建→分配→签收→处置→审核通过
+  2. 返工流程：审核不通过→重新处置→再次审核
+  3. 权限验证：不同角色的操作权限测试
+
+- **边界条件测试**：
+  1. 空表单提交测试
+  2. 并发编辑冲突测试
+  3. 大量附件上传测试
+  4. 长时间运行的工单处理测试
+
+#### 5. 运维与监控
+
+##### 5.1 系统监控
+
+- **性能监控**：
+  - 数据库性能监控（慢查询、连接池状态）
+  - API响应时间监控
+  - 前端性能监控（加载时间、渲染性能）
+
+- **错误监控**：
+  - 服务端错误日志聚合
+  - 前端错误捕获和上报
+  - 异常模式识别和告警
+
+##### 5.2 日志管理
+
+- **统一日志格式**：
+  ```json
+  {
+    "timestamp": "2024-01-15T10:30:00Z",
+    "level": "INFO",
+    "source": "backend-api",
+    "operation": "assign_risk_warning",
+    "user_id": "admin",
+    "warning_id": "456",
+    "details": {
+      "from_status": "W1",
+      "to_status": "W2",
+      "assignee_id": "123"
+    },
+    "duration_ms": 120
+  }
+  ```
+
+- **日志分析工具**：使用ELK、Splunk等工具进行日志聚合和分析
+
+##### 5.3 定期维护计划
+
+- **数据库维护**：
+  - 定期索引重建
+  - 数据归档策略
+  - 备份验证
+
+- **性能调优**：
+  - 定期性能评估
+  - 基于监控数据的优化
+  - 容量规划
+
+---
+
+本改进方案基于优化后的数据库设计，全面提升了工单系统的功能完整性、数据一致性和用户体验，支持更复杂的业务场景和更严格的流程控制。

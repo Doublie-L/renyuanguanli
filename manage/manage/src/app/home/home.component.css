@@ -1,0 +1,100 @@
+.app-layout {
+  min-height: 100vh;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 24px;
+  background-color: #fff;
+  box-shadow: 0 1px 4px rgba(0,21,41,.08);
+  height: 64px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1001;
+}
+
+.app-header-left {
+  display: flex;
+  align-items: center;
+}
+
+.collapse-btn {
+  margin-right: 16px;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 16px;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #1890ff;
+}
+
+.app-header-right {
+  display: flex;
+  align-items: center;
+}
+
+.username {
+  margin-right: 16px;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.app-sider {
+  position: fixed;
+  left: 0;
+  top: 64px;
+  bottom: 0;
+  z-index: 1000;
+}
+
+.app-menu {
+  height: 100%;
+  border-right: 0;
+}
+
+.app-content {
+  margin-top: 64px;
+  margin-left: 200px;
+  padding: 24px;
+  background-color: #f0f2f5;
+  min-height: calc(100vh - 64px);
+}
+
+.content-wrapper {
+  background-color: #fff;
+  padding: 24px;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+
+/* 当侧边栏折叠时调整内容区域 */
+.app-sider[nzCollapsed] + nz-content {
+  margin-left: 56px;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .app-header {
+    padding: 0 16px;
+  }
+  
+  .app-title {
+    font-size: 18px;
+  }
+  
+  .app-content {
+    margin-left: 0;
+    padding: 16px;
+  }
+  
+  .content-wrapper {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,86 @@
+<div class="police-tags-container">
+  <!-- 民警选择 -->
+  <div class="police-selection">
+    <label for="policeSelect">选择民警:</label>
+    <select id="policeSelect" [(ngModel)]="selectedPoliceId" (change)="onPoliceSelect()" [disabled]="isLoading">
+      <option value="" disabled>请选择民警</option>
+      <option *ngFor="let police of policeOfficers" [value]="police.id">
+        {{ police.name }} ({{ police.policeNumber }})
+      </option>
+    </select>
+  </div>
+
+  <div *ngIf="selectedPoliceId && selectedPoliceName" class="selected-police-info">
+    <h3>当前民警: {{ selectedPoliceName }}</h3>
+  </div>
+
+  <!-- 添加标签区域 -->
+  <div *ngIf="selectedPoliceId" class="add-tag-section">
+    <h4>添加标签</h4>
+    <div class="add-tag-form">
+      <div class="form-group">
+        <label for="tagSelect">选择标签:</label>
+        <select id="tagSelect" [(ngModel)]="selectedTagId">
+          <option value="" disabled>请选择标签</option>
+          <option *ngFor="let tag of availableTags" [value]="tag.id">
+            <span class="tag-option-color" [style.backgroundColor]="tag.color"></span>
+            {{ tag.name }} - {{ tag.categoryName || '未分类' }}
+          </option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="remark">备注:</label>
+        <input type="text" id="remark" [(ngModel)]="remark" placeholder="可选备注信息">
+      </div>
+      <button class="add-tag-button" (click)="addTagToPolice()" [disabled]="!selectedTagId">
+        添加标签
+      </button>
+    </div>
+    <div *ngIf="availableTags.length === 0" class="no-tags-message">
+      该民警已拥有所有可用标签
+    </div>
+  </div>
+
+  <!-- 民警标签列表 -->
+  <div *ngIf="selectedPoliceId" class="police-tags-list">
+    <h4>已分配的标签</h4>
+    <div class="tags-grid">
+      <div *ngFor="let tag of policeTags" class="tag-card">
+        <div class="tag-header">
+          <div class="tag-name" [style.backgroundColor]="tag.color">
+            {{ tag.name }}
+          </div>
+          <button class="remove-button" (click)="removeTagFromPolice(tag.id)">
+            移除
+          </button>
+        </div>
+        <div class="tag-details">
+          <div class="tag-property">
+            <strong>分类:</strong> {{ tag.categoryName }}
+          </div>
+          <div class="tag-property">
+            <strong>描述:</strong> {{ tag.description || '无描述' }}
+          </div>
+          <div class="tag-property" *ngIf="tag.remark">
+            <strong>备注:</strong> {{ tag.remark }}
+          </div>
+          <div class="tag-property">
+            <strong>添加时间:</strong> {{ tag.createTime }}
+          </div>
+          <div class="tag-property">
+            <strong>添加人:</strong> {{ tag.createBy }}
+          </div>
+        </div>
+      </div>
+      <div *ngIf="policeTags.length === 0" class="empty-tags-message">
+        该民警尚未分配任何标签
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载状态 -->
+  <div *ngIf="isLoading" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <p>加载中...</p>
+  </div>
+</div>
